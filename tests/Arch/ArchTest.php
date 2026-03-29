@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+arch('all source files use strict types')
+    ->expect('OfflineAgency\LaravelMapserver')
+    ->toUseStrictTypes();
+
+arch('data objects are readonly')
+    ->expect('OfflineAgency\LaravelMapserver\Data')
+    ->toBeReadonly();
+
+arch('data objects are final')
+    ->expect('OfflineAgency\LaravelMapserver\Data')
+    ->toBeFinal();
+
+arch('enums are in Enums namespace')
+    ->expect('OfflineAgency\LaravelMapserver\Enums')
+    ->toBeEnums();
+
+arch('contracts are interfaces')
+    ->expect('OfflineAgency\LaravelMapserver\Contracts')
+    ->toBeInterfaces();
+
+arch('exceptions extend MapServerException')
+    ->expect('OfflineAgency\LaravelMapserver\Exceptions')
+    ->toExtend(OfflineAgency\LaravelMapserver\Exceptions\MapServerException::class)
+    ->ignoring(OfflineAgency\LaravelMapserver\Exceptions\MapServerException::class);
+
+arch('services are final')
+    ->expect('OfflineAgency\LaravelMapserver\Services')
+    ->toBeFinal();
+
+arch('controllers are final')
+    ->expect('OfflineAgency\LaravelMapserver\Http\Controllers')
+    ->toBeFinal();
+
+arch('no debugging statements')
+    ->expect(['dd', 'dump', 'ray', 'var_dump', 'print_r'])
+    ->not->toBeUsed();
