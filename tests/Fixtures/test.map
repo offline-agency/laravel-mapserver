@@ -1,0 +1,41 @@
+MAP
+  NAME "test"
+  STATUS ON
+  SIZE 800 600
+  UNITS METERS
+  EXTENT -180 -90 180 90
+  IMAGECOLOR 255 255 255
+
+  WEB
+    METADATA
+      "wms_title" "Test WMS"
+      "wms_onlineresource" "http://localhost/mapserver/wms"
+      "wms_srs" "EPSG:4326"
+      "wfs_title" "Test WFS"
+      "wfs_onlineresource" "http://localhost/mapserver/wfs"
+      "wfs_srs" "EPSG:4326"
+    END
+  END
+
+  LAYER
+    NAME "test_layer"
+    TYPE POLYGON
+    STATUS ON
+    FEATURE
+      POINTS
+        -180 -90
+        -180 90
+        180 90
+        180 -90
+        -180 -90
+      END
+    END
+    CLASS
+      NAME "default"
+      STYLE
+        COLOR 200 200 200
+        OUTLINECOLOR 0 0 0
+      END
+    END
+  END
+END

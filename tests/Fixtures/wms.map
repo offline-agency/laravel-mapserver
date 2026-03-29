@@ -1,0 +1,57 @@
+MAP
+  NAME "wms_test"
+  STATUS ON
+  SIZE 800 600
+  UNITS DD
+  EXTENT -180 -90 180 90
+  IMAGECOLOR 255 255 255
+
+  PROJECTION
+    "init=epsg:4326"
+  END
+
+  WEB
+    METADATA
+      "wms_title" "WMS Test Service"
+      "wms_onlineresource" "http://localhost/mapserver/wms"
+      "wms_srs" "EPSG:4326 EPSG:3857"
+      "wms_enable_request" "*"
+      "wfs_title" "WFS Test Service"
+      "wfs_onlineresource" "http://localhost/mapserver/wfs"
+      "wfs_srs" "EPSG:4326"
+      "wfs_enable_request" "*"
+    END
+  END
+
+  LAYER
+    NAME "countries"
+    TYPE POLYGON
+    STATUS ON
+    PROJECTION
+      "init=epsg:4326"
+    END
+    METADATA
+      "wms_title" "Countries"
+      "wms_srs" "EPSG:4326"
+      "wfs_title" "Countries"
+      "wfs_srs" "EPSG:4326"
+      "gml_include_items" "all"
+    END
+    FEATURE
+      POINTS
+        -180 -90
+        -180 90
+        180 90
+        180 -90
+        -180 -90
+      END
+    END
+    CLASS
+      NAME "default"
+      STYLE
+        COLOR 200 200 200
+        OUTLINECOLOR 0 0 0
+      END
+    END
+  END
+END

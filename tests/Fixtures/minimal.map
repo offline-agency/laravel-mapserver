@@ -1,0 +1,6 @@
+MAP
+  NAME "minimal"
+  STATUS ON
+  SIZE 256 256
+  EXTENT -1 -1 1 1
+END
