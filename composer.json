@@ -1,0 +1,70 @@
+{
+    "name": "offline-agency/laravel-mapserver",
+    "description": "Modern Laravel integration for MapServer SWIG MapScript API",
+    "keywords": ["laravel", "mapserver", "mapscript", "gis", "wms", "wfs", "ogc", "swig"],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Giacomo Fabbian",
+            "email": "giacomo@offlineagency.it"
+        }
+    ],
+    "require": {
+        "php": "^8.5",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.18",
+        "orchestra/testbench": "^10.0|^11.0",
+        "pestphp/pest": "^3.0",
+        "pestphp/pest-plugin-arch": "^3.0",
+        "pestphp/pest-plugin-laravel": "^3.0"
+    },
+    "suggest": {
+        "ext-mapscript": "Required to use MapServer rendering features (MapServer 8.4+ SWIG API)"
+    },
+    "autoload": {
+        "psr-4": {
+            "OfflineAgency\\LaravelMapserver\\": "src/"
+        },
+        "files": ["src/helpers.php"]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "OfflineAgency\\LaravelMapserver\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "format": "pint",
+        "analyse": "phpstan analyse --memory-limit=512M",
+        "test": "pest",
+        "test-coverage": "pest --coverage",
+        "ci": [
+            "@format",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "OfflineAgency\\LaravelMapserver\\MapServerServiceProvider"
+            ],
+            "aliases": {
+                "MapServer": "OfflineAgency\\LaravelMapserver\\Facades\\MapServer"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

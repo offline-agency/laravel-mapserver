@@ -1,0 +1,20 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - src/
+    level: 9
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        - '#Class \\mapObj not found#'
+        - '#Class \\layerObj not found#'
+        - '#Class \\imageObj not found#'
+        - '#Class \\rectObj not found#'
+        - '#Class \\OWSRequest not found#'
+        - '#Class \\outputFormatObj not found#'
+        - '#Function ms_newMapObjFromString not found#'
+        - '#Function msIO_installStdoutToBuffer not found#'
+        - '#Function msIO_getStdoutBufferString not found#'
+        - '#Function msIO_stripStdoutBufferContentType not found#'
+        - '#Function msIO_resetHandlers not found#'
