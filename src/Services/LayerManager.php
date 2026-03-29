@@ -134,7 +134,7 @@ final class LayerManager implements LayerManagerInterface
     }
 
     /**
-     * @param \layerObj $layer
+     * @param  \layerObj  $layer
      */
     private function buildLayerInfo(object $layer, int $index): LayerInfo
     {

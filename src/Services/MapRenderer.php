@@ -179,7 +179,7 @@ final class MapRenderer implements MapRendererInterface
     }
 
     /**
-     * @param \mapObj $map
+     * @param  \mapObj  $map
      */
     private function drawMap(object $map, int $width, int $height, ?OutputFormatType $format): MapImage
     {
@@ -197,8 +197,8 @@ final class MapRenderer implements MapRendererInterface
     }
 
     /**
-     * @param \imageObj $imageObj
-     * @param \mapObj   $map
+     * @param  \imageObj  $imageObj
+     * @param  \mapObj  $map
      */
     private function imageObjToMapImage(
         object $imageObj,

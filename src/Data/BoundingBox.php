@@ -76,7 +76,7 @@ final readonly class BoundingBox
     }
 
     /**
-     * @param \rectObj $rect
+     * @param  \rectObj  $rect
      */
     public static function fromMapScript(object $rect): self
     {
@@ -89,7 +89,7 @@ final readonly class BoundingBox
     }
 
     /**
-     * @param \rectObj $rect
+     * @param  \rectObj  $rect
      */
     public function applyTo(object $rect): void
     {

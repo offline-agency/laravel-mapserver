@@ -59,4 +59,4 @@ it('throws LogicException when getMapObj called before load', function () {
 })->skip(
     fn () => ! extension_loaded('mapscript'),
     'MapScript extension not loaded'
-)->throws(\LogicException::class, 'No map file has been loaded');
+)->throws(LogicException::class, 'No map file has been loaded');

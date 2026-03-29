@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OfflineAgency\LaravelMapserver\Facades;
 
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Facade;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;

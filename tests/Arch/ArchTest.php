@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use OfflineAgency\LaravelMapserver\Exceptions\MapServerException;
 
 arch('all source files use strict types')
     ->expect('OfflineAgency\LaravelMapserver')
@@ -24,8 +25,8 @@ arch('contracts are interfaces')
 
 arch('exceptions extend MapServerException')
     ->expect('OfflineAgency\LaravelMapserver\Exceptions')
-    ->toExtend(OfflineAgency\LaravelMapserver\Exceptions\MapServerException::class)
-    ->ignoring(OfflineAgency\LaravelMapserver\Exceptions\MapServerException::class);
+    ->toExtend(MapServerException::class)
+    ->ignoring(MapServerException::class);
 
 arch('services are final')
     ->expect('OfflineAgency\LaravelMapserver\Services')

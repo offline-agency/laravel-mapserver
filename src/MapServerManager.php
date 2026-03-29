@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OfflineAgency\LaravelMapserver;
 
+use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
@@ -41,7 +42,7 @@ final class MapServerManager
     #[\NoDiscard]
     public function getDefaultConnection(): string
     {
-        /** @var \Illuminate\Config\Repository $config */
+        /** @var Repository $config */
         $config = $this->container->make('config');
 
         return is_string($config->get('mapserver.default')) ? $config->get('mapserver.default') : 'main';
@@ -92,7 +93,7 @@ final class MapServerManager
         if ($mapfile !== '') {
             $loader->load($mapfile);
 
-            /** @var \Illuminate\Config\Repository $appConfig */
+            /** @var Repository $appConfig */
             $appConfig = $this->container->make('config');
             $fontSet = is_string($appConfig->get('mapserver.paths.fonts')) ? $appConfig->get('mapserver.paths.fonts') : '';
             $symbolSet = is_string($appConfig->get('mapserver.paths.symbols')) ? $appConfig->get('mapserver.paths.symbols') : '';
@@ -118,7 +119,7 @@ final class MapServerManager
      */
     private function getConfig(string $name): array
     {
-        /** @var \Illuminate\Config\Repository $appConfig */
+        /** @var Repository $appConfig */
         $appConfig = $this->container->make('config');
         $config = $appConfig->get("mapserver.maps.{$name}");
 

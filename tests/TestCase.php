@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OfflineAgency\LaravelMapserver\Tests;
 
+use OfflineAgency\LaravelMapserver\Facades\MapServer;
 use OfflineAgency\LaravelMapserver\MapServerServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
@@ -19,7 +20,7 @@ abstract class TestCase extends Orchestra
     protected function getPackageAliases($app): array
     {
         return [
-            'MapServer' => \OfflineAgency\LaravelMapserver\Facades\MapServer::class,
+            'MapServer' => MapServer::class,
         ];
     }
 }

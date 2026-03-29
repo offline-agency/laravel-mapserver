@@ -68,7 +68,7 @@ final class MapFileLoader implements MapFileLoaderInterface
     /**
      * Apply configuration overrides to the loaded map object.
      *
-     * @param array{font_set?: string, symbol_set?: string, proj_path?: string} $config
+     * @param  array{font_set?: string, symbol_set?: string, proj_path?: string}  $config
      */
     public function applyConfig(array $config): self
     {
