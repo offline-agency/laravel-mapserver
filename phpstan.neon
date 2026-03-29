@@ -6,6 +6,7 @@ parameters:
         - src/
     level: 9
     reportUnmatchedIgnoredErrors: false
+    treatPhpDocTypesAsCertain: false
     ignoreErrors:
         - '#Class \\mapObj not found#'
         - '#Class \\layerObj not found#'
