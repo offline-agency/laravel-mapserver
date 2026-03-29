@@ -69,7 +69,7 @@ final class LayerManager implements LayerManagerInterface
     public function enable(string ...$names): self
     {
         foreach ($names as $name) {
-            $this->getLayerObj($name)->set('status', 1); // @phpstan-ignore-line
+            $this->getLayerObj($name)->status = 1; // @phpstan-ignore-line
         }
 
         return $this;
@@ -78,7 +78,7 @@ final class LayerManager implements LayerManagerInterface
     public function disable(string ...$names): self
     {
         foreach ($names as $name) {
-            $this->getLayerObj($name)->set('status', 0); // @phpstan-ignore-line
+            $this->getLayerObj($name)->status = 0; // @phpstan-ignore-line
         }
 
         return $this;
@@ -88,7 +88,7 @@ final class LayerManager implements LayerManagerInterface
     {
         $layer = $this->getLayerObj($name);
         $currentStatus = (int) $layer->status; // @phpstan-ignore-line
-        $layer->set('status', $currentStatus === 1 ? 0 : 1); // @phpstan-ignore-line
+        $layer->status = ($currentStatus === 1 ? 0 : 1); // @phpstan-ignore-line
 
         return $this;
     }
@@ -102,7 +102,7 @@ final class LayerManager implements LayerManagerInterface
 
     public function setData(string $layerName, string $data): self
     {
-        $this->getLayerObj($layerName)->set('data', $data); // @phpstan-ignore-line
+        $this->getLayerObj($layerName)->data = $data; // @phpstan-ignore-line
 
         return $this;
     }

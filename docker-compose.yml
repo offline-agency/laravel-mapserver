@@ -1,0 +1,29 @@
+services:
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - composer-cache:/root/.composer/cache
+    working_dir: /app
+    command: composer test
+    environment:
+      - COMPOSER_ALLOW_SUPERUSER=1
+
+  shell:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - composer-cache:/root/.composer/cache
+    working_dir: /app
+    entrypoint: /bin/bash
+    stdin_open: true
+    tty: true
+    environment:
+      - COMPOSER_ALLOW_SUPERUSER=1
+
+volumes:
+  composer-cache:

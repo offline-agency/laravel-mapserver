@@ -22,3 +22,8 @@
 - `composer format` - Laravel Pint
 - `composer analyse` - PHPStan level 9
 - `composer test` - Pest tests
+
+## Docker (full integration tests)
+- `docker compose run --rm test` - Runs all tests with MapScript extension loaded (0 skipped)
+- `docker compose run --rm shell` - Opens a shell in the container for debugging
+- `docker build -t laravel-mapserver .` - Builds the image with PHP 8.5 + MapServer 8.4 SWIG

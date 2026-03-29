@@ -25,7 +25,8 @@ final class OgcRequestFactory
         if ($request->isMethod('POST')) {
             $content = $request->getContent();
             if ($content !== '') {
-                $owsRequest->loadParamsFromPostBody($content); // @phpstan-ignore-line
+                $owsRequest->postrequest = $content; // @phpstan-ignore-line
+                $owsRequest->type = 1; // MS_POST_REQUEST // @phpstan-ignore-line
             }
         }
 

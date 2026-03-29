@@ -183,7 +183,7 @@ On macOS with Homebrew, you may need to compile MapServer from source with SWIG 
 ## Testing
 
 ```bash
-composer test          # Run tests
+composer test          # Run tests (MapScript tests skipped without extension)
 composer test-coverage # Run tests with coverage
 composer analyse       # Run PHPStan (level 9)
 composer format        # Run Laravel Pint
@@ -191,6 +191,23 @@ composer ci            # Run all checks
 ```
 
 Tests that require the `php_mapscript` extension are automatically skipped when the extension is not loaded.
+
+### Full Integration Tests with Docker
+
+To run the complete test suite including MapScript integration tests:
+
+```bash
+# Build the Docker image (PHP 8.5 + MapServer 8.4 SWIG)
+docker build -t laravel-mapserver .
+
+# Run all tests (0 skipped)
+docker compose run --rm test
+
+# Open a shell for debugging
+docker compose run --rm shell
+```
+
+The Docker image compiles MapServer from source with SWIG PHP bindings, so all tests run including rendering, layer management, and OGC dispatch.
 
 ## Contributing
 

@@ -34,8 +34,8 @@ final class MapRenderer implements MapRendererInterface
 
         $activeWidth = $width ?? $this->width ?? (int) $map->width; // @phpstan-ignore-line
         $activeHeight = $height ?? $this->height ?? (int) $map->height; // @phpstan-ignore-line
-        $map->set('width', $activeWidth); // @phpstan-ignore-line
-        $map->set('height', $activeHeight); // @phpstan-ignore-line
+        $map->width = $activeWidth; // @phpstan-ignore-line
+        $map->height = $activeHeight; // @phpstan-ignore-line
 
         $activeExtent = $extent ?? $this->extent;
         if ($activeExtent !== null) {
@@ -74,16 +74,16 @@ final class MapRenderer implements MapRendererInterface
         for ($i = 0; $i < $numLayers; $i++) {
             $layer = $map->getLayer($i); // @phpstan-ignore-line
             $layerStatuses[$i] = (int) $layer->status; // @phpstan-ignore-line
-            $layer->set('status', 0); // @phpstan-ignore-line
+            $layer->status = 0; // @phpstan-ignore-line
         }
 
-        $targetLayer->set('status', 1); // @phpstan-ignore-line
+        $targetLayer->status = 1; // @phpstan-ignore-line
 
         try {
             $result = $this->render($extent);
         } finally {
             for ($i = 0; $i < $numLayers; $i++) {
-                $map->getLayer($i)->set('status', $layerStatuses[$i]); // @phpstan-ignore-line
+                $map->getLayer($i)->status = $layerStatuses[$i]; // @phpstan-ignore-line
             }
         }
 
@@ -207,7 +207,7 @@ final class MapRenderer implements MapRendererInterface
         ?int $height = null,
         ?OutputFormatType $format = null,
     ): MapImage {
-        $bytes = $imageObj->saveImage(''); // @phpstan-ignore-line
+        $bytes = $imageObj->getBytes(); // @phpstan-ignore-line
         $outputFormat = $map->outputformat; // @phpstan-ignore-line
         $mimeType = (string) ($outputFormat->mimetype ?? 'image/png'); // @phpstan-ignore-line
 

@@ -34,7 +34,7 @@ final class WfsHandler
         msIO_installStdoutToBuffer(); // @phpstan-ignore-line
 
         try {
-            $status = $map->owsDispatch($owsRequest); // @phpstan-ignore-line
+            $status = $map->OWSDispatch($owsRequest); // @phpstan-ignore-line
         } catch (\Throwable $e) {
             msIO_resetHandlers(); // @phpstan-ignore-line
 
