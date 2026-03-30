@@ -1,4 +1,8 @@
 services:
+  # ---------------------------------------------------------------------------
+  # Development: run tests with MapScript extension loaded
+  # Usage: docker compose run --rm test
+  # ---------------------------------------------------------------------------
   test:
     build:
       context: .
@@ -11,6 +15,10 @@ services:
     environment:
       - COMPOSER_ALLOW_SUPERUSER=1
 
+  # ---------------------------------------------------------------------------
+  # Development: interactive shell for debugging
+  # Usage: docker compose run --rm shell
+  # ---------------------------------------------------------------------------
   shell:
     build:
       context: .
@@ -24,6 +32,33 @@ services:
     tty: true
     environment:
       - COMPOSER_ALLOW_SUPERUSER=1
+
+  # ---------------------------------------------------------------------------
+  # Production: PHP-FPM with MapScript (pair with nginx)
+  # Usage: docker compose up -d app nginx
+  # ---------------------------------------------------------------------------
+  # app:
+  #   build:
+  #     context: .
+  #     dockerfile: docker/Dockerfile
+  #   volumes:
+  #     - ./:/var/www/html
+  #     - ./mapfiles:/var/www/mapfiles
+  #   environment:
+  #     - MAPSERVER_MAPFILE=/var/www/mapfiles/main.map
+  #     - MAPSERVER_OGC_ENABLED=true
+  #   expose:
+  #     - "9000"
+  #
+  # nginx:
+  #   image: nginx:alpine
+  #   ports:
+  #     - "8080:80"
+  #   volumes:
+  #     - ./:/var/www/html
+  #     - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  #   depends_on:
+  #     - app
 
 volumes:
   composer-cache:

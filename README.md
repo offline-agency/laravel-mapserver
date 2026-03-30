@@ -172,13 +172,53 @@ The MapServer `msIO_*` buffer functions used for OGC dispatch are global state a
 
 ## MapServer Installation
 
-The `php_mapscript.so` extension must be installed separately. On Ubuntu/Debian:
+The `php_mapscriptng.so` extension must be installed separately. The recommended approach is Docker, but native installation is also supported.
+
+**[Full installation guide](docs/mapscript-setup.md)** — covers Docker, Ubuntu/Debian, macOS, manual compilation, verification, and troubleshooting.
+
+Quick start with Docker (no native installation needed):
 
 ```bash
-sudo apt-get install php-mapscript
+docker build -t laravel-mapserver .
+docker compose run --rm shell
+# Now inside the container with MapScript loaded
 ```
 
-On macOS with Homebrew, you may need to compile MapServer from source with SWIG PHP bindings enabled.
+Quick start on Ubuntu/Debian:
+
+```bash
+sudo apt-get install php-mapscript   # if available for your PHP version
+# Or compile from source — see docs/mapscript-setup.md
+```
+
+## Docker
+
+Two Docker images are provided:
+
+| Image | Base | Purpose | Size |
+|-------|------|---------|------|
+| `Dockerfile` | php:8.5-cli | Development and testing | ~2 GB |
+| `docker/Dockerfile` | php:8.5-fpm | Production (multi-stage) | ~400 MB |
+
+### Development / Testing
+
+```bash
+# Run the full test suite with MapScript loaded
+docker compose run --rm test
+
+# Interactive shell for debugging
+docker compose run --rm shell
+```
+
+### Production
+
+Build the multi-stage FPM image for your Laravel application:
+
+```bash
+docker build -f docker/Dockerfile -t myapp-mapserver .
+```
+
+See `docker-compose.yml` for a commented production example pairing PHP-FPM with nginx.
 
 ## Testing
 
@@ -190,24 +230,7 @@ composer format        # Run Laravel Pint
 composer ci            # Run all checks
 ```
 
-Tests that require the `php_mapscript` extension are automatically skipped when the extension is not loaded.
-
-### Full Integration Tests with Docker
-
-To run the complete test suite including MapScript integration tests:
-
-```bash
-# Build the Docker image (PHP 8.5 + MapServer 8.4 SWIG)
-docker build -t laravel-mapserver .
-
-# Run all tests (0 skipped)
-docker compose run --rm test
-
-# Open a shell for debugging
-docker compose run --rm shell
-```
-
-The Docker image compiles MapServer from source with SWIG PHP bindings, so all tests run including rendering, layer management, and OGC dispatch.
+Tests requiring `php_mapscript` are automatically skipped when the extension is not loaded. Use Docker for the complete suite.
 
 ## Contributing
 
