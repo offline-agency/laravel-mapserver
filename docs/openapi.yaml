@@ -3,26 +3,35 @@ openapi: 3.1.0
 info:
   title: Laravel MapServer
   description: |
-    OGC-compliant WMS/WFS endpoints and direct map rendering provided by the
+    OGC-compliant WMS/WFS endpoints, direct map rendering and REST API
+    for programmatic mapfile interaction provided by the
     `offline-agency/laravel-mapserver` Laravel package.
-  version: 1.0.0
+  version: 1.1.0
   license:
     name: MIT
     identifier: MIT
 
 servers:
   - url: /{prefix}
-    description: Application server (prefix is configurable via config)
+    description: OGC endpoints (prefix configurable via `config('mapserver.ogc.prefix')`)
     variables:
       prefix:
         default: mapserver
         description: Route prefix configured in `config('mapserver.ogc.prefix')`
+  - url: /{apiPrefix}
+    description: REST API endpoints (prefix configurable via `config('mapserver.api.prefix')`)
+    variables:
+      apiPrefix:
+        default: mapserver/api
+        description: Route prefix configured in `config('mapserver.api.prefix')`
 
 tags:
   - name: OGC
     description: OGC WMS and WFS standard endpoints
   - name: Rendering
     description: Direct map and legend image rendering
+  - name: REST API
+    description: JSON REST API for map and layer interaction
 
 paths:
   /wms:
@@ -254,8 +263,234 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /maps:
+    get:
+      operationId: listConnections
+      summary: List map connections
+      description: Returns all configured map connections.
+      tags: [REST API]
+      responses:
+        '200':
+          description: List of connections
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConnectionSummary'
+
+  /maps/{connection}:
+    get:
+      operationId: showMap
+      summary: Get map info
+      description: Returns metadata for the specified map connection.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+      responses:
+        '200':
+          description: Map metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MapInfo'
+        '500':
+          $ref: '#/components/responses/ApiError'
+
+  /maps/{connection}/metadata:
+    get:
+      operationId: showMapMetadata
+      summary: Get WMS/WFS metadata
+      description: Returns the web metadata section of the mapfile.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+      responses:
+        '200':
+          description: Key-value metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '500':
+          $ref: '#/components/responses/ApiError'
+
+  /maps/{connection}/layers:
+    get:
+      operationId: listLayers
+      summary: List layers
+      description: Returns all layers in the specified map connection.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+      responses:
+        '200':
+          description: Layer list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LayerInfo'
+        '500':
+          $ref: '#/components/responses/ApiError'
+
+  /maps/{connection}/layers/{name}:
+    get:
+      operationId: showLayer
+      summary: Get layer detail
+      description: Returns detailed info for a layer including its classes.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+        - $ref: '#/components/parameters/LayerName'
+      responses:
+        '200':
+          description: Layer detail with classes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LayerDetail'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '500':
+          $ref: '#/components/responses/ApiError'
+    patch:
+      operationId: updateLayer
+      summary: Update layer properties
+      description: Update runtime layer properties (status, filter, data).
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+        - $ref: '#/components/parameters/LayerName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLayerPayload'
+      responses:
+        '200':
+          description: Updated layer info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LayerInfo'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '422':
+          description: Validation error
+
+  /maps/{connection}/render:
+    get:
+      operationId: renderMapApi
+      summary: Render map image
+      description: Renders the map for the given connection.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+        - name: width
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: height
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: layers
+          in: query
+          description: Comma-separated layer names to enable
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rendered image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '500':
+          $ref: '#/components/responses/ApiError'
+
+  /maps/{connection}/layers/{name}/render:
+    get:
+      operationId: renderLayerApi
+      summary: Render single layer
+      description: Renders a single layer from the specified connection.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+        - $ref: '#/components/parameters/LayerName'
+      responses:
+        '200':
+          description: Rendered layer image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/ApiError'
+
+  /maps/{connection}/legend:
+    get:
+      operationId: legendApi
+      summary: Get legend image
+      description: Generates a legend image for the specified connection.
+      tags: [REST API]
+      parameters:
+        - $ref: '#/components/parameters/Connection'
+      responses:
+        '200':
+          description: Legend image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '500':
+          $ref: '#/components/responses/ApiError'
+
 components:
   parameters:
+    Connection:
+      name: connection
+      in: path
+      required: true
+      description: Map connection name
+      schema:
+        type: string
+        example: main
+    LayerName:
+      name: name
+      in: path
+      required: true
+      description: Layer name
+      schema:
+        type: string
     WmsService:
       name: SERVICE
       in: query
@@ -400,6 +635,128 @@ components:
         TYPENAMES:
           type: string
 
+    ConnectionSummary:
+      type: object
+      properties:
+        name:
+          type: string
+        mapfile:
+          type: string
+
+    MapInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        extent:
+          $ref: '#/components/schemas/BoundingBox'
+        projection:
+          type: string
+          nullable: true
+        units:
+          type: string
+        imageType:
+          type: string
+        layerCount:
+          type: integer
+
+    BoundingBox:
+      type: object
+      properties:
+        minX:
+          type: number
+        minY:
+          type: number
+        maxX:
+          type: number
+        maxY:
+          type: number
+
+    LayerInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [point, line, polygon, raster, annotation, query, circle, tileindex, chart]
+        status:
+          type: string
+          enum: [on, off, default]
+        index:
+          type: integer
+        connectionType:
+          type: string
+          nullable: true
+        connection:
+          type: string
+          nullable: true
+        data:
+          type: string
+          nullable: true
+        extent:
+          $ref: '#/components/schemas/BoundingBox'
+        projection:
+          type: string
+          nullable: true
+        opacity:
+          type: integer
+          nullable: true
+        minScaleDenom:
+          type: number
+          nullable: true
+        maxScaleDenom:
+          type: number
+          nullable: true
+        numClasses:
+          type: integer
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+
+    LayerDetail:
+      allOf:
+        - $ref: '#/components/schemas/LayerInfo'
+        - type: object
+          properties:
+            classes:
+              type: array
+              items:
+                $ref: '#/components/schemas/ClassInfo'
+
+    ClassInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        index:
+          type: integer
+        expression:
+          type: string
+          nullable: true
+        minScaleDenom:
+          type: number
+          nullable: true
+        maxScaleDenom:
+          type: number
+          nullable: true
+
+    UpdateLayerPayload:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [on, off]
+        filter:
+          type: string
+        data:
+          type: string
+
     Error:
       type: object
       properties:
@@ -408,6 +765,12 @@ components:
           description: Human-readable error message
 
   responses:
+    ApiError:
+      description: API error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     OgcError:
       description: OGC service exception
       content:
