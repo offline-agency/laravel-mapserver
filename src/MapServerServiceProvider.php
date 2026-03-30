@@ -9,9 +9,11 @@ use OfflineAgency\LaravelMapserver\Console\ListLayersCommand;
 use OfflineAgency\LaravelMapserver\Console\ValidateMapFileCommand;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
 use OfflineAgency\LaravelMapserver\Services\LayerManager;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
+use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
 use OfflineAgency\LaravelMapserver\Services\MapRenderer;
 use OfflineAgency\LaravelMapserver\Services\OgcRequestFactory;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
@@ -60,6 +62,17 @@ final class MapServerServiceProvider extends ServiceProvider
             $layers = $app->make(MapServerManager::class)->layers();
 
             return $layers;
+        });
+
+        $this->app->bind(MapIntrospectorInterface::class, function ($app) {
+            return $app->make(MapServerManager::class)->introspector();
+        });
+
+        $this->app->bind(MapIntrospector::class, function ($app) {
+            /** @var MapIntrospectorInterface&MapIntrospector $introspector */
+            $introspector = $app->make(MapServerManager::class)->introspector();
+
+            return $introspector;
         });
 
         $this->app->singleton(OgcRequestFactory::class);
@@ -116,6 +129,10 @@ final class MapServerServiceProvider extends ServiceProvider
 
         if (config('mapserver.openapi.enabled')) {
             $this->loadRoutesFrom(__DIR__.'/../routes/openapi.php');
+        }
+
+        if (config('mapserver.api.enabled')) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         }
 
         if (! extension_loaded('mapscript')) {

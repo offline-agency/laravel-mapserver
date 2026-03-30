@@ -7,6 +7,7 @@ namespace OfflineAgency\LaravelMapserver\Facades;
 use Illuminate\Support\Facades\Facade;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
 use OfflineAgency\LaravelMapserver\MapServerManager;
 
@@ -15,6 +16,7 @@ use OfflineAgency\LaravelMapserver\MapServerManager;
  * @method static MapRendererInterface renderer(?string $connection = null)
  * @method static LayerManagerInterface layers(?string $connection = null)
  * @method static MapFileLoaderInterface loader(?string $connection = null)
+ * @method static MapIntrospectorInterface introspector(?string $connection = null)
  * @method static string getDefaultConnection()
  *
  * @see MapServerManager

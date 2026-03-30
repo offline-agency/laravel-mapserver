@@ -8,15 +8,17 @@ use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
 use OfflineAgency\LaravelMapserver\Services\LayerManager;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
+use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
 use OfflineAgency\LaravelMapserver\Services\MapRenderer;
 
 final class MapServerManager
 {
     /**
-     * @var array<string, array{loader: MapFileLoader, renderer: MapRenderer, layers: LayerManager}>
+     * @var array<string, array{loader: MapFileLoader, renderer: MapRenderer, layers: LayerManager, introspector: MapIntrospector}>
      */
     private array $connections = [];
 
@@ -66,8 +68,14 @@ final class MapServerManager
         return $this->resolveConnection($connection)['loader'];
     }
 
+    #[\NoDiscard]
+    public function introspector(?string $connection = null): MapIntrospectorInterface
+    {
+        return $this->resolveConnection($connection)['introspector'];
+    }
+
     /**
-     * @return array{loader: MapFileLoader, renderer: MapRenderer, layers: LayerManager}
+     * @return array{loader: MapFileLoader, renderer: MapRenderer, layers: LayerManager, introspector: MapIntrospector}
      */
     private function resolveConnection(?string $name = null): array
     {
@@ -81,7 +89,7 @@ final class MapServerManager
     }
 
     /**
-     * @return array{loader: MapFileLoader, renderer: MapRenderer, layers: LayerManager}
+     * @return array{loader: MapFileLoader, renderer: MapRenderer, layers: LayerManager, introspector: MapIntrospector}
      */
     private function createConnection(string $name): array
     {
@@ -115,11 +123,13 @@ final class MapServerManager
 
         $renderer = new MapRenderer($loader, $cacheEnabled, $cacheTtl);
         $layers = new LayerManager($loader);
+        $introspector = new MapIntrospector($loader);
 
         return [
             'loader' => $loader,
             'renderer' => $renderer,
             'layers' => $layers,
+            'introspector' => $introspector,
         ];
     }
 

@@ -186,6 +186,21 @@ final class LayerManager implements LayerManagerInterface
         $connection = (string) ($layer->connection ?? ''); // @phpstan-ignore-line
         $data = (string) ($layer->data ?? ''); // @phpstan-ignore-line
 
+        $opacity = (int) $layer->opacity; // @phpstan-ignore-line
+        $minScaleDenom = (float) $layer->minscaledenom; // @phpstan-ignore-line
+        $maxScaleDenom = (float) $layer->maxscaledenom; // @phpstan-ignore-line
+        $numClasses = (int) $layer->numclasses; // @phpstan-ignore-line
+
+        $metadata = [];
+        $metadataObj = $layer->metadata; // @phpstan-ignore-line
+        if ($metadataObj !== null) {
+            $key = $metadataObj->nextKey(null); // @phpstan-ignore-line
+            while ($key !== null && $key !== false) {
+                $metadata[(string) $key] = (string) $metadataObj->get($key); // @phpstan-ignore-line
+                $key = $metadataObj->nextKey($key); // @phpstan-ignore-line
+            }
+        }
+
         return new LayerInfo(
             name: (string) $layer->name, // @phpstan-ignore-line
             type: LayerType::fromMapScript((int) $layer->type), // @phpstan-ignore-line
@@ -196,6 +211,11 @@ final class LayerManager implements LayerManagerInterface
             data: $data !== '' ? $data : null,
             extent: $bbox,
             projection: $projection,
+            opacity: $opacity >= 0 ? $opacity : null,
+            minScaleDenom: $minScaleDenom > 0 ? $minScaleDenom : null,
+            maxScaleDenom: $maxScaleDenom > 0 ? $maxScaleDenom : null,
+            numClasses: $numClasses,
+            metadata: $metadata,
         );
     }
 }
