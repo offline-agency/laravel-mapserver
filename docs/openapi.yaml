@@ -1,0 +1,417 @@
+openapi: 3.1.0
+
+info:
+  title: Laravel MapServer
+  description: |
+    OGC-compliant WMS/WFS endpoints and direct map rendering provided by the
+    `offline-agency/laravel-mapserver` Laravel package.
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+
+servers:
+  - url: /{prefix}
+    description: Application server (prefix is configurable via config)
+    variables:
+      prefix:
+        default: mapserver
+        description: Route prefix configured in `config('mapserver.ogc.prefix')`
+
+tags:
+  - name: OGC
+    description: OGC WMS and WFS standard endpoints
+  - name: Rendering
+    description: Direct map and legend image rendering
+
+paths:
+  /wms:
+    get:
+      operationId: wmsGet
+      summary: WMS service (GET)
+      description: |
+        OGC Web Map Service endpoint. Supports GetCapabilities, GetMap and
+        GetFeatureInfo requests as defined by the WMS specification.
+      tags: [OGC]
+      parameters:
+        - $ref: '#/components/parameters/WmsService'
+        - $ref: '#/components/parameters/WmsRequest'
+        - $ref: '#/components/parameters/WmsVersion'
+        - $ref: '#/components/parameters/Layers'
+        - $ref: '#/components/parameters/Styles'
+        - $ref: '#/components/parameters/Crs'
+        - $ref: '#/components/parameters/Bbox'
+        - $ref: '#/components/parameters/Width'
+        - $ref: '#/components/parameters/Height'
+        - $ref: '#/components/parameters/WmsFormat'
+      responses:
+        '200':
+          description: Successful response (XML for GetCapabilities, image for GetMap)
+          content:
+            application/xml:
+              schema:
+                type: string
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/OgcError'
+    post:
+      operationId: wmsPost
+      summary: WMS service (POST)
+      description: |
+        OGC WMS endpoint accepting parameters as form data.
+      tags: [OGC]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WmsParameters'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/xml:
+              schema:
+                type: string
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/OgcError'
+
+  /wfs:
+    get:
+      operationId: wfsGet
+      summary: WFS service (GET)
+      description: |
+        OGC Web Feature Service endpoint. Supports GetCapabilities,
+        DescribeFeatureType, GetFeature and GetPropertyValue requests.
+      tags: [OGC]
+      parameters:
+        - $ref: '#/components/parameters/WfsService'
+        - $ref: '#/components/parameters/WfsRequest'
+        - $ref: '#/components/parameters/WfsVersion'
+        - $ref: '#/components/parameters/TypeNames'
+      responses:
+        '200':
+          description: Successful response (XML / GML)
+          content:
+            application/xml:
+              schema:
+                type: string
+            application/gml+xml:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/OgcError'
+    post:
+      operationId: wfsPost
+      summary: WFS service (POST)
+      description: |
+        OGC WFS endpoint accepting parameters as form data.
+      tags: [OGC]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WfsParameters'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/xml:
+              schema:
+                type: string
+            application/gml+xml:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/OgcError'
+
+  /map:
+    get:
+      operationId: renderMap
+      summary: Render map image
+      description: |
+        Renders the map as an image using the default connection's mapfile.
+        All parameters are optional and fall back to the mapfile defaults.
+      tags: [Rendering]
+      parameters:
+        - name: bbox
+          in: query
+          description: 'Bounding box as `minx,miny,maxx,maxy`'
+          schema:
+            type: string
+            example: '-180,-90,180,90'
+        - name: width
+          in: query
+          description: Output image width in pixels
+          schema:
+            type: integer
+            minimum: 1
+            example: 800
+        - name: height
+          in: query
+          description: Output image height in pixels
+          schema:
+            type: integer
+            minimum: 1
+            example: 600
+        - name: format
+          in: query
+          description: Output image format
+          schema:
+            type: string
+            enum: [png, png8, jpeg, gif, svg, pdf, kml, mvt]
+            default: png
+        - name: layers
+          in: query
+          description: Comma-separated list of layer names to enable
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rendered map image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/gif:
+              schema:
+                type: string
+                format: binary
+            image/svg+xml:
+              schema:
+                type: string
+        '500':
+          description: Rendering error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /legend:
+    get:
+      operationId: renderLegend
+      summary: Render legend image
+      description: |
+        Generates a legend image for the default connection's mapfile.
+      tags: [Rendering]
+      parameters:
+        - name: format
+          in: query
+          description: Output image format
+          schema:
+            type: string
+            enum: [png, png8, jpeg, gif, svg]
+            default: png
+        - name: width
+          in: query
+          description: Legend image width in pixels
+          schema:
+            type: integer
+            minimum: 1
+        - name: height
+          in: query
+          description: Legend image height in pixels
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Legend image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '500':
+          description: Rendering error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  parameters:
+    WmsService:
+      name: SERVICE
+      in: query
+      required: true
+      description: OGC service type
+      schema:
+        type: string
+        enum: [WMS]
+    WmsRequest:
+      name: REQUEST
+      in: query
+      required: true
+      description: WMS operation to execute
+      schema:
+        type: string
+        enum: [GetCapabilities, GetMap, GetFeatureInfo]
+    WmsVersion:
+      name: VERSION
+      in: query
+      description: WMS protocol version
+      schema:
+        type: string
+        enum: ['1.1.1', '1.3.0']
+    Layers:
+      name: LAYERS
+      in: query
+      description: Comma-separated list of layer names (required for GetMap)
+      schema:
+        type: string
+    Styles:
+      name: STYLES
+      in: query
+      description: Comma-separated list of style names (required for GetMap)
+      schema:
+        type: string
+    Crs:
+      name: CRS
+      in: query
+      description: Coordinate reference system (CRS for 1.3.0, SRS for 1.1.1)
+      schema:
+        type: string
+        example: EPSG:4326
+    Bbox:
+      name: BBOX
+      in: query
+      description: 'Bounding box as `minx,miny,maxx,maxy`'
+      schema:
+        type: string
+    Width:
+      name: WIDTH
+      in: query
+      description: Map image width in pixels (required for GetMap)
+      schema:
+        type: integer
+        minimum: 1
+    Height:
+      name: HEIGHT
+      in: query
+      description: Map image height in pixels (required for GetMap)
+      schema:
+        type: integer
+        minimum: 1
+    WmsFormat:
+      name: FORMAT
+      in: query
+      description: Output format MIME type (required for GetMap)
+      schema:
+        type: string
+        example: image/png
+    WfsService:
+      name: SERVICE
+      in: query
+      required: true
+      description: OGC service type
+      schema:
+        type: string
+        enum: [WFS]
+    WfsRequest:
+      name: REQUEST
+      in: query
+      required: true
+      description: WFS operation to execute
+      schema:
+        type: string
+        enum: [GetCapabilities, DescribeFeatureType, GetFeature, GetPropertyValue]
+    WfsVersion:
+      name: VERSION
+      in: query
+      description: WFS protocol version
+      schema:
+        type: string
+        enum: ['1.0.0', '1.1.0', '2.0.0']
+    TypeNames:
+      name: TYPENAMES
+      in: query
+      description: Comma-separated list of feature type names
+      schema:
+        type: string
+
+  schemas:
+    WmsParameters:
+      type: object
+      required: [SERVICE, REQUEST]
+      properties:
+        SERVICE:
+          type: string
+          enum: [WMS]
+        REQUEST:
+          type: string
+          enum: [GetCapabilities, GetMap, GetFeatureInfo]
+        VERSION:
+          type: string
+          enum: ['1.1.1', '1.3.0']
+        LAYERS:
+          type: string
+        STYLES:
+          type: string
+        CRS:
+          type: string
+        BBOX:
+          type: string
+        WIDTH:
+          type: integer
+        HEIGHT:
+          type: integer
+        FORMAT:
+          type: string
+
+    WfsParameters:
+      type: object
+      required: [SERVICE, REQUEST]
+      properties:
+        SERVICE:
+          type: string
+          enum: [WFS]
+        REQUEST:
+          type: string
+          enum: [GetCapabilities, DescribeFeatureType, GetFeature, GetPropertyValue]
+        VERSION:
+          type: string
+          enum: ['1.0.0', '1.1.0', '2.0.0']
+        TYPENAMES:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Human-readable error message
+
+  responses:
+    OgcError:
+      description: OGC service exception
+      content:
+        application/xml:
+          schema:
+            type: string
+            description: OGC ServiceExceptionReport XML
