@@ -158,7 +158,7 @@ MapServer::layers()
     </div>
 
     <div class="footer">
-        {{ $packageName }} &middot; Built with Laravel
+        {{ $packageName }} &middot; Developed by Offline &middot; Built with Laravel
     </div>
 </body>
 </html>
