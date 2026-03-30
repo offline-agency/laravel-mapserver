@@ -66,6 +66,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | REST API
+    |--------------------------------------------------------------------------
+    |
+    | Enable JSON REST API endpoints for programmatic access to map
+    | connections, layers, rendering and introspection.
+    |
+    */
+
+    'api' => [
+        'enabled' => env('MAPSERVER_API_ENABLED', false),
+        'prefix' => env('MAPSERVER_API_PREFIX', 'mapserver/api'),
+        'middleware' => ['api'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Paths
     |--------------------------------------------------------------------------
     |
