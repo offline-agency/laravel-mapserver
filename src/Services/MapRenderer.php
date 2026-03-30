@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace OfflineAgency\LaravelMapserver\Services;
 
+use Illuminate\Support\Facades\Cache;
 use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
 use OfflineAgency\LaravelMapserver\Data\BoundingBox;
 use OfflineAgency\LaravelMapserver\Data\MapImage;
 use OfflineAgency\LaravelMapserver\Data\Projection;
 use OfflineAgency\LaravelMapserver\Enums\OutputFormatType;
+use OfflineAgency\LaravelMapserver\Events\MapRendered;
 use OfflineAgency\LaravelMapserver\Exceptions\LayerNotFoundException;
 use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 
@@ -26,6 +28,8 @@ final class MapRenderer implements MapRendererInterface
 
     public function __construct(
         private readonly MapFileLoader $loader,
+        private readonly bool $cacheEnabled = false,
+        private readonly int $cacheTtl = 3600,
     ) {}
 
     public function render(?BoundingBox $extent = null, ?int $width = null, ?int $height = null): MapImage
@@ -34,29 +38,48 @@ final class MapRenderer implements MapRendererInterface
 
         $activeWidth = $width ?? $this->width ?? (int) $map->width; // @phpstan-ignore-line
         $activeHeight = $height ?? $this->height ?? (int) $map->height; // @phpstan-ignore-line
-        $map->width = $activeWidth; // @phpstan-ignore-line
-        $map->height = $activeHeight; // @phpstan-ignore-line
 
         $activeExtent = $extent ?? $this->extent;
-        if ($activeExtent !== null) {
-            $map->setExtent( // @phpstan-ignore-line
-                $activeExtent->minX,
-                $activeExtent->minY,
-                $activeExtent->maxX,
-                $activeExtent->maxY,
-            );
+        $activeFormat = $this->format;
+
+        if ($this->cacheEnabled) {
+            $cacheKey = $this->buildCacheKey('render', $activeWidth, $activeHeight, $activeExtent, $activeFormat);
+
+            return Cache::remember($cacheKey, $this->cacheTtl, function () use ($map, $activeWidth, $activeHeight, $activeExtent, $activeFormat): MapImage {
+                return $this->executeRender($map, $activeWidth, $activeHeight, $activeExtent, $activeFormat);
+            });
+        }
+
+        return $this->executeRender($map, $activeWidth, $activeHeight, $activeExtent, $activeFormat);
+    }
+
+    /**
+     * @param  \mapObj  $map
+     */
+    private function executeRender(object $map, int $width, int $height, ?BoundingBox $extent, ?OutputFormatType $format): MapImage
+    {
+        $map->width = $width; // @phpstan-ignore-line
+        $map->height = $height; // @phpstan-ignore-line
+
+        if ($extent !== null) {
+            $map->setExtent($extent->minX, $extent->minY, $extent->maxX, $extent->maxY); // @phpstan-ignore-line
         }
 
         if ($this->projection !== null) {
             $map->setProjection($this->projection->toMapScriptString()); // @phpstan-ignore-line
         }
 
-        $activeFormat = $this->format;
-        if ($activeFormat !== null) {
-            $map->selectOutputFormat($activeFormat->value); // @phpstan-ignore-line
+        if ($format !== null) {
+            $map->selectOutputFormat($format->value); // @phpstan-ignore-line
         }
 
-        return $this->drawMap($map, $activeWidth, $activeHeight, $activeFormat);
+        $start = microtime(true);
+        $image = $this->drawMap($map, $width, $height, $format);
+        $durationMs = (microtime(true) - $start) * 1000;
+
+        MapRendered::dispatch($width, $height, $extent, $format, $durationMs);
+
+        return $image;
     }
 
     public function renderLayer(string $layerName, ?BoundingBox $extent = null): MapImage
@@ -92,6 +115,39 @@ final class MapRenderer implements MapRendererInterface
 
     public function legend(): MapImage
     {
+        if ($this->cacheEnabled) {
+            $cacheKey = $this->buildCacheKey('legend');
+
+            return Cache::remember($cacheKey, $this->cacheTtl, fn (): MapImage => $this->executeLegend());
+        }
+
+        return $this->executeLegend();
+    }
+
+    public function scalebar(): MapImage
+    {
+        if ($this->cacheEnabled) {
+            $cacheKey = $this->buildCacheKey('scalebar');
+
+            return Cache::remember($cacheKey, $this->cacheTtl, fn (): MapImage => $this->executeScalebar());
+        }
+
+        return $this->executeScalebar();
+    }
+
+    public function referenceMap(): MapImage
+    {
+        if ($this->cacheEnabled) {
+            $cacheKey = $this->buildCacheKey('referenceMap');
+
+            return Cache::remember($cacheKey, $this->cacheTtl, fn (): MapImage => $this->executeReferenceMap());
+        }
+
+        return $this->executeReferenceMap();
+    }
+
+    private function executeLegend(): MapImage
+    {
         $map = $this->loader->getMapObj();
 
         try {
@@ -107,7 +163,7 @@ final class MapRenderer implements MapRendererInterface
         return $this->imageObjToMapImage($imageObj, $map);
     }
 
-    public function scalebar(): MapImage
+    private function executeScalebar(): MapImage
     {
         $map = $this->loader->getMapObj();
 
@@ -124,7 +180,7 @@ final class MapRenderer implements MapRendererInterface
         return $this->imageObjToMapImage($imageObj, $map);
     }
 
-    public function referenceMap(): MapImage
+    private function executeReferenceMap(): MapImage
     {
         $map = $this->loader->getMapObj();
 
@@ -236,5 +292,30 @@ final class MapRenderer implements MapRendererInterface
             str_contains($name, 'mvt') => OutputFormatType::MVT,
             default => OutputFormatType::PNG,
         };
+    }
+
+    private function buildCacheKey(string $operation, ?int $width = null, ?int $height = null, ?BoundingBox $extent = null, ?OutputFormatType $format = null): string
+    {
+        $map = $this->loader->getMapObj();
+        $parts = [
+            'mapserver',
+            $operation,
+            $this->loader->getMapFilePath() ?? 'unknown',
+            "w:{$width}",
+            "h:{$height}",
+            'ext:'.($extent !== null ? implode(',', $extent->toArray()) : 'default'),
+            'fmt:'.($format !== null ? $format->value : 'default'),
+            'proj:'.($this->projection !== null ? $this->projection->definition : 'default'),
+        ];
+
+        $numLayers = (int) $map->numlayers; // @phpstan-ignore-line
+        $layerStates = [];
+        for ($i = 0; $i < $numLayers; $i++) {
+            $layer = $map->getLayer($i); // @phpstan-ignore-line
+            $layerStates[] = (string) $layer->name.':'.$layer->status; // @phpstan-ignore-line
+        }
+        $parts[] = 'layers:'.implode(';', $layerStates);
+
+        return md5(implode('|', $parts));
     }
 }

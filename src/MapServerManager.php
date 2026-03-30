@@ -97,14 +97,23 @@ final class MapServerManager
             $appConfig = $this->container->make('config');
             $fontSet = is_string($appConfig->get('mapserver.paths.fonts')) ? $appConfig->get('mapserver.paths.fonts') : '';
             $symbolSet = is_string($appConfig->get('mapserver.paths.symbols')) ? $appConfig->get('mapserver.paths.symbols') : '';
+            $projPath = is_string($appConfig->get('mapserver.paths.projections')) ? $appConfig->get('mapserver.paths.projections') : '';
+            $tempPath = is_string($appConfig->get('mapserver.paths.temp')) ? $appConfig->get('mapserver.paths.temp') : '';
+            $debug = (bool) $appConfig->get('mapserver.debug', false);
 
             $loader->applyConfig([
                 'font_set' => $fontSet,
                 'symbol_set' => $symbolSet,
+                'proj_path' => $projPath,
+                'debug' => $debug,
+                'temp_path' => $tempPath,
             ]);
         }
 
-        $renderer = new MapRenderer($loader);
+        $cacheEnabled = (bool) ($config['cache'] ?? false);
+        $cacheTtl = is_numeric($config['cache_ttl'] ?? null) ? (int) $config['cache_ttl'] : 3600;
+
+        $renderer = new MapRenderer($loader, $cacheEnabled, $cacheTtl);
         $layers = new LayerManager($loader);
 
         return [

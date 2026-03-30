@@ -12,6 +12,8 @@ use OfflineAgency\LaravelMapserver\Data\Projection;
 use OfflineAgency\LaravelMapserver\Enums\ConnectionType;
 use OfflineAgency\LaravelMapserver\Enums\LayerType;
 use OfflineAgency\LaravelMapserver\Enums\Status;
+use OfflineAgency\LaravelMapserver\Events\LayerToggled;
+use OfflineAgency\LaravelMapserver\Exceptions\InvalidProjectionException;
 use OfflineAgency\LaravelMapserver\Exceptions\LayerNotFoundException;
 
 final class LayerManager implements LayerManagerInterface
@@ -72,6 +74,10 @@ final class LayerManager implements LayerManagerInterface
             $this->getLayerObj($name)->status = 1; // @phpstan-ignore-line
         }
 
+        /** @var list<string> $namesList */
+        $namesList = array_values($names);
+        LayerToggled::dispatch($namesList, 'enable');
+
         return $this;
     }
 
@@ -81,6 +87,10 @@ final class LayerManager implements LayerManagerInterface
             $this->getLayerObj($name)->status = 0; // @phpstan-ignore-line
         }
 
+        /** @var list<string> $namesList */
+        $namesList = array_values($names);
+        LayerToggled::dispatch($namesList, 'disable');
+
         return $this;
     }
 
@@ -89,6 +99,8 @@ final class LayerManager implements LayerManagerInterface
         $layer = $this->getLayerObj($name);
         $currentStatus = (int) $layer->status; // @phpstan-ignore-line
         $layer->status = ($currentStatus === 1 ? 0 : 1); // @phpstan-ignore-line
+
+        LayerToggled::dispatch([$name], 'toggle');
 
         return $this;
     }
@@ -142,14 +154,24 @@ final class LayerManager implements LayerManagerInterface
         $bbox = null;
         if ($extent !== null) {
             $minx = (float) $extent->minx; // @phpstan-ignore-line
+            $miny = (float) $extent->miny; // @phpstan-ignore-line
             $maxx = (float) $extent->maxx; // @phpstan-ignore-line
-            if ($minx !== 0.0 || $maxx !== 0.0) {
+            $maxy = (float) $extent->maxy; // @phpstan-ignore-line
+            $hasExtent = ($minx !== $maxx) || ($miny !== $maxy);
+            if ($hasExtent) {
                 $bbox = BoundingBox::fromMapScript($extent);
             }
         }
 
         $projString = (string) $layer->getProjection(); // @phpstan-ignore-line
-        $projection = $projString !== '' ? new Projection($projString) : null;
+        $projection = null;
+        if ($projString !== '') {
+            try {
+                $projection = new Projection($projString);
+            } catch (InvalidProjectionException) {
+                // Unknown projection format from MapScript, leave as null
+            }
+        }
 
         $connectionType = null;
         $connType = $layer->connectiontype; // @phpstan-ignore-line
