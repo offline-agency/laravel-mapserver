@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OfflineAgency\LaravelMapserver\Services;
 
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
+use OfflineAgency\LaravelMapserver\Events\MapFileLoaded;
 use OfflineAgency\LaravelMapserver\Exceptions\ExtensionNotLoadedException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileNotFoundException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileParseException;
@@ -38,6 +39,8 @@ final class MapFileLoader implements MapFileLoaderInterface
             throw MapFileParseException::forFile($path, $e->getMessage());
         }
 
+        MapFileLoaded::dispatch($path);
+
         return $this;
     }
 
@@ -68,7 +71,7 @@ final class MapFileLoader implements MapFileLoaderInterface
     /**
      * Apply configuration overrides to the loaded map object.
      *
-     * @param  array{font_set?: string, symbol_set?: string, proj_path?: string}  $config
+     * @param  array{font_set?: string, symbol_set?: string, proj_path?: string, debug?: bool, temp_path?: string}  $config
      */
     public function applyConfig(array $config): self
     {
@@ -82,6 +85,16 @@ final class MapFileLoader implements MapFileLoaderInterface
 
         if (! empty($config['symbol_set']) && is_file($config['symbol_set'])) {
             $this->mapObj->setSymbolSet($config['symbol_set']); // @phpstan-ignore-line
+        }
+
+        if (! empty($config['proj_path']) && is_dir($config['proj_path'])) {
+            putenv("PROJ_LIB={$config['proj_path']}");
+        }
+
+        if (! empty($config['debug'])) {
+            $this->mapObj->debug = 5; // @phpstan-ignore-line (MS_DEBUGLEVEL_VVV)
+            $errorFile = ($config['temp_path'] ?? sys_get_temp_dir()).'/mapserver_errors.log';
+            putenv("MS_ERRORFILE={$errorFile}");
         }
 
         return $this;

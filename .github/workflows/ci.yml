@@ -12,10 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         php: ['8.5']
-        laravel: ['12.*']
+        laravel: ['12.*', '13.*']
         include:
           - laravel: '12.*'
             testbench: '10.*'
+          - laravel: '13.*'
+            testbench: '11.*'
 
     name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
 
@@ -43,4 +45,21 @@ jobs:
         run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
 
       - name: Run tests
-        run: ./vendor/bin/pest --colors=always
+        run: ./vendor/bin/pest --colors=always --coverage --min=60 --coverage-clover=coverage.xml
+
+      - name: Upload coverage
+        if: matrix.laravel == '12.*'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  integration:
+    runs-on: ubuntu-latest
+    name: Integration (Docker + MapScript)
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run tests with MapScript
+        run: docker compose run --rm test

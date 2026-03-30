@@ -59,3 +59,18 @@ it('converts to array', function () {
 
     expect($bbox->toArray())->toBe([1.0, 2.0, 3.0, 4.0]);
 });
+
+it('throws when minX is greater than maxX', function () {
+    new BoundingBox(minX: 100.0, minY: 0.0, maxX: 50.0, maxY: 50.0);
+})->throws(InvalidArgumentException::class, 'minX');
+
+it('throws when minY is greater than maxY', function () {
+    new BoundingBox(minX: 0.0, minY: 100.0, maxX: 50.0, maxY: 50.0);
+})->throws(InvalidArgumentException::class, 'minY');
+
+it('allows equal min and max values', function () {
+    $bbox = new BoundingBox(minX: 0.0, minY: 0.0, maxX: 0.0, maxY: 0.0);
+
+    expect($bbox->width())->toBe(0.0)
+        ->and($bbox->height())->toBe(0.0);
+});

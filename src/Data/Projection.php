@@ -4,11 +4,31 @@ declare(strict_types=1);
 
 namespace OfflineAgency\LaravelMapserver\Data;
 
+use OfflineAgency\LaravelMapserver\Exceptions\InvalidProjectionException;
+
 final readonly class Projection
 {
     public function __construct(
         public string $definition,
-    ) {}
+    ) {
+        if ($definition === '') {
+            throw InvalidProjectionException::forDefinition($definition);
+        }
+
+        $validPrefixes = ['EPSG:', '+proj=', 'init=', '+init='];
+        $isValid = false;
+        foreach ($validPrefixes as $prefix) {
+            if (str_starts_with($definition, $prefix)) {
+                $isValid = true;
+
+                break;
+            }
+        }
+
+        if (! $isValid) {
+            throw InvalidProjectionException::forDefinition($definition);
+        }
+    }
 
     #[\NoDiscard]
     public function isGeographic(): bool

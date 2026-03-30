@@ -12,6 +12,9 @@ $middleware = config('mapserver.ogc.middleware', []);
 Route::prefix($prefix)
     ->middleware($middleware)
     ->group(function () {
+        Route::get('/', [MapServerController::class, 'welcome'])
+            ->name('mapserver.welcome');
+
         Route::match(['GET', 'POST'], '/wms', [MapServerController::class, 'wms'])
             ->middleware(ValidateOgcRequest::class)
             ->name('mapserver.wms');

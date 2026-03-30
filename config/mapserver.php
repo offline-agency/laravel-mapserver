@@ -50,6 +50,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | OpenAPI Documentation
+    |--------------------------------------------------------------------------
+    |
+    | Expose the OpenAPI specification and an optional Swagger UI for the
+    | endpoints registered by this package.
+    |
+    */
+
+    'openapi' => [
+        'enabled' => env('MAPSERVER_OPENAPI_ENABLED', false),
+        'path' => env('MAPSERVER_OPENAPI_PATH', 'api-docs'),
+        'middleware' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Paths
     |--------------------------------------------------------------------------
     |

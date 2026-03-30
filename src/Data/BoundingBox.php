@@ -11,7 +11,15 @@ final readonly class BoundingBox
         public float $minY,
         public float $maxX,
         public float $maxY,
-    ) {}
+    ) {
+        if ($minX > $maxX) {
+            throw new \InvalidArgumentException("minX ({$minX}) must be less than or equal to maxX ({$maxX})");
+        }
+
+        if ($minY > $maxY) {
+            throw new \InvalidArgumentException("minY ({$minY}) must be less than or equal to maxY ({$maxY})");
+        }
+    }
 
     #[\NoDiscard]
     public function withPadding(float $padding): self

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OfflineAgency\LaravelMapserver;
 
 use Illuminate\Support\ServiceProvider;
+use OfflineAgency\LaravelMapserver\Console\ListLayersCommand;
+use OfflineAgency\LaravelMapserver\Console\ValidateMapFileCommand;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
@@ -79,14 +81,41 @@ final class MapServerServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'mapserver');
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../config/mapserver.php' => config_path('mapserver.php'),
             ], 'mapserver-config');
+
+            $this->publishes([
+                __DIR__.'/../resources/views' => resource_path('views/vendor/mapserver'),
+            ], 'mapserver-views');
+
+            $this->publishes([
+                __DIR__.'/../docs/openapi.yaml' => base_path('docs/mapserver-openapi.yaml'),
+            ], 'mapserver-openapi');
+
+            $this->commands([
+                ValidateMapFileCommand::class,
+                ListLayersCommand::class,
+            ]);
         }
 
         if (config('mapserver.ogc.enabled')) {
             $this->loadRoutesFrom(__DIR__.'/../routes/mapserver.php');
+
+            $defaultConnection = is_string(config('mapserver.default')) ? config('mapserver.default') : 'main';
+            $mapfile = config("mapserver.maps.{$defaultConnection}.mapfile");
+            if (empty($mapfile)) {
+                $this->app->make('log')->warning(
+                    "MapServer OGC endpoints are enabled but no mapfile is configured for the '{$defaultConnection}' connection."
+                );
+            }
+        }
+
+        if (config('mapserver.openapi.enabled')) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/openapi.php');
         }
 
         if (! extension_loaded('mapscript')) {

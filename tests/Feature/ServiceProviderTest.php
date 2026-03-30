@@ -18,8 +18,12 @@ it('does not register routes when ogc is disabled', function () {
     $routes = collect(app('router')->getRoutes()->getRoutes());
 
     $mapserverRoutes = $routes->filter(function ($route) {
-        return str_starts_with($route->uri(), 'mapserver/');
+        return str_starts_with($route->uri(), 'mapserver/') || $route->uri() === 'mapserver';
     });
 
     expect($mapserverRoutes)->toBeEmpty();
+});
+
+it('registers mapserver view namespace', function () {
+    expect(view()->exists('mapserver::welcome'))->toBeTrue();
 });
