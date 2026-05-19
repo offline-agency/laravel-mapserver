@@ -6,6 +6,7 @@ namespace OfflineAgency\LaravelMapserver\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ValidateOgcRequest
@@ -14,7 +15,7 @@ final class ValidateOgcRequest
     {
         $service = strtoupper((string) $request->query('SERVICE', ''));
 
-        if ($service === '' || ! in_array($service, ['WMS', 'WFS'], true)) {
+        if (OgcService::tryFrom($service) === null) {
             return new \Illuminate\Http\Response(
                 '<?xml version="1.0" encoding="UTF-8"?>'
                 .'<ServiceExceptionReport>'
