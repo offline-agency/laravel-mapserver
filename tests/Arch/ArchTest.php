@@ -36,6 +36,26 @@ arch('controllers are final')
     ->expect('OfflineAgency\LaravelMapserver\Http\Controllers')
     ->toBeFinal();
 
+arch('http requests are final')
+    ->expect('OfflineAgency\LaravelMapserver\Http\Requests')
+    ->toBeFinal();
+
+arch('http resources are final')
+    ->expect('OfflineAgency\LaravelMapserver\Http\Resources')
+    ->toBeFinal();
+
+arch('console commands are final')
+    ->expect('OfflineAgency\LaravelMapserver\Console')
+    ->toBeFinal();
+
+arch('filament classes are final')
+    ->expect('OfflineAgency\LaravelMapserver\Filament')
+    ->toBeFinal();
+
+arch('events are final')
+    ->expect('OfflineAgency\LaravelMapserver\Events')
+    ->toBeFinal();
+
 arch('no debugging statements')
     ->expect(['dd', 'dump', 'ray', 'var_dump', 'print_r'])
     ->not->toBeUsed();

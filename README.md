@@ -232,9 +232,22 @@ composer ci            # Run all checks
 
 Tests requiring `php_mapscript` are automatically skipped when the extension is not loaded. Use Docker for the complete suite.
 
+## Documentation
+
+Full documentation, including the OGC and REST API references, lives at
+[offline-agency.github.io/laravel-mapserver](https://offline-agency.github.io/laravel-mapserver).
+
 ## Contributing
 
 Please see [CONTRIBUTING](.github/CONTRIBUTING.md) for details.
+
+## Sponsors
+
+Building open-source GIS tooling for Laravel takes time. If this package
+helps your project, please consider sponsoring development:
+
+- [GitHub Sponsors](https://github.com/sponsors/offline-agency)
+- [offlineagency.it](https://offlineagency.it)
 
 ## License
 
