@@ -70,3 +70,15 @@ it('rejects non-string REQUEST', function () {
 it('exposes exactly three documented validation rules', function () {
     expect(array_keys((new WmsRequest)->rules()))->toBe(['SERVICE', 'REQUEST', 'VERSION']);
 });
+
+it('the SERVICE rule list is [required, string]', function () {
+    expect((new WmsRequest)->rules()['SERVICE'])->toBe(['required', 'string']);
+});
+
+it('the REQUEST rule list is [required, string]', function () {
+    expect((new WmsRequest)->rules()['REQUEST'])->toBe(['required', 'string']);
+});
+
+it('the VERSION rule list is [sometimes, string]', function () {
+    expect((new WmsRequest)->rules()['VERSION'])->toBe(['sometimes', 'string']);
+});

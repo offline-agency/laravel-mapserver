@@ -2,7 +2,12 @@
 
 declare(strict_types=1);
 
+use Filament\Panel;
 use OfflineAgency\LaravelMapserver\Filament\MapServerPlugin;
+use OfflineAgency\LaravelMapserver\Filament\Pages\MapViewer;
+use OfflineAgency\LaravelMapserver\Filament\Widgets\LayerStatsWidget;
+use OfflineAgency\LaravelMapserver\Filament\Widgets\MapPreviewWidget;
+use OfflineAgency\LaravelMapserver\Filament\Widgets\OgcRequestsWidget;
 
 it('returns the same instance type from make()', function () {
     expect(MapServerPlugin::make())->toBeInstanceOf(MapServerPlugin::class);
@@ -44,6 +49,35 @@ it('make() returns a MapServerPlugin instance every time', function () {
     foreach (range(1, 5) as $_) {
         expect(MapServerPlugin::make())->toBeInstanceOf(MapServerPlugin::class);
     }
+});
+
+it('register() wires the page and widgets into the panel', function () {
+    $panel = Mockery::mock(Panel::class);
+    $panel->shouldReceive('pages')
+        ->once()
+        ->with(Mockery::on(fn ($pages) => is_array($pages) && in_array(MapViewer::class, $pages, true)))
+        ->andReturnSelf();
+    $panel->shouldReceive('widgets')
+        ->once()
+        ->with(Mockery::on(function ($widgets) {
+            return is_array($widgets)
+                && in_array(MapPreviewWidget::class, $widgets, true)
+                && in_array(LayerStatsWidget::class, $widgets, true)
+                && in_array(OgcRequestsWidget::class, $widgets, true);
+        }))
+        ->andReturnSelf();
+
+    MapServerPlugin::make()->register($panel);
+
+    expect(true)->toBeTrue();
+});
+
+it('boot() can be invoked with a Panel without raising errors', function () {
+    $panel = Mockery::mock(Panel::class);
+
+    MapServerPlugin::make()->boot($panel);
+
+    expect(true)->toBeTrue();
 });
 
 it('make() is a static factory returning self', function () {

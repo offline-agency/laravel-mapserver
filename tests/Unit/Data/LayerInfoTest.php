@@ -157,3 +157,33 @@ it('preserves scale denominators on both ends of a range', function () {
     expect($layer->toArray()['minScaleDenom'])->toBe(100.0)
         ->and($layer->toArray()['maxScaleDenom'])->toBe(1_000_000.0);
 });
+
+it('round-trips every LayerType through toArray', function (LayerType $type) {
+    $layer = new LayerInfo(name: 'x', type: $type, status: Status::On, index: 0);
+
+    expect($layer->toArray()['type'])->toBe($type->value);
+})->with(LayerType::cases());
+
+it('round-trips every Status through toArray', function (Status $status) {
+    $layer = new LayerInfo(name: 'x', type: LayerType::Point, status: $status, index: 0);
+
+    expect($layer->toArray()['status'])->toBe($status->value);
+})->with(Status::cases());
+
+it('round-trips every ConnectionType through toArray', function (ConnectionType $ct) {
+    $layer = new LayerInfo(
+        name: 'x',
+        type: LayerType::Point,
+        status: Status::On,
+        index: 0,
+        connectionType: $ct,
+    );
+
+    expect($layer->toArray()['connectionType'])->toBe($ct->value);
+})->with(ConnectionType::cases());
+
+it('preserves a large positive index', function () {
+    $layer = new LayerInfo(name: 'x', type: LayerType::Point, status: Status::On, index: 2_000_000_000);
+
+    expect($layer->toArray()['index'])->toBe(2_000_000_000);
+});

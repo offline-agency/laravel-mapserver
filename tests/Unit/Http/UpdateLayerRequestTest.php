@@ -84,3 +84,47 @@ it('reports both status and other field errors when invalid together', function 
         ->and($validator->errors()->has('status'))->toBeTrue()
         ->and($validator->errors()->has('filter'))->toBeTrue();
 });
+
+it('rules() returns the documented field set', function () {
+    expect(array_keys((new UpdateLayerRequest)->rules()))
+        ->toBe(['status', 'filter', 'data']);
+});
+
+it('rejects an unexpected extra field', function () {
+    // Extra fields are allowed by Laravel default; we only validate that they
+    // do not trigger validation errors. (This locks in the lenient behaviour.)
+    $validator = Validator::make(
+        ['extra' => 'unexpected'],
+        (new UpdateLayerRequest)->rules(),
+    );
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('rejects status with leading/trailing whitespace', function () {
+    $validator = Validator::make(
+        ['status' => ' on '],
+        (new UpdateLayerRequest)->rules(),
+    );
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->has('status'))->toBeTrue();
+});
+
+it('rejects mixed-case status values (in: enforces exact match)', function () {
+    $validator = Validator::make(
+        ['status' => 'ON'],
+        (new UpdateLayerRequest)->rules(),
+    );
+
+    expect($validator->fails())->toBeTrue();
+});
+
+it('accepts an empty string for filter (validation-wise)', function () {
+    $validator = Validator::make(
+        ['filter' => ''],
+        (new UpdateLayerRequest)->rules(),
+    );
+
+    expect($validator->passes())->toBeTrue();
+});

@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
+use OfflineAgency\LaravelMapserver\Data\LayerInfo;
+use OfflineAgency\LaravelMapserver\Data\MapImage;
+use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Services\LayerManager;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
@@ -117,3 +121,32 @@ it('every contract method is declared public', function (string $contract) {
     MapRendererInterface::class,
     OgcHandlerInterface::class,
 ]);
+
+it('LayerManagerInterface methods have stable signatures', function () {
+    $reflection = new ReflectionClass(LayerManagerInterface::class);
+
+    expect((string) $reflection->getMethod('all')->getReturnType())->toBe(Collection::class)
+        ->and((string) $reflection->getMethod('count')->getReturnType())->toBe('int')
+        ->and((string) $reflection->getMethod('findOrFail')->getReturnType())->toBe(LayerInfo::class);
+});
+
+it('MapFileLoaderInterface declares return types', function () {
+    $reflection = new ReflectionClass(MapFileLoaderInterface::class);
+
+    expect((string) $reflection->getMethod('isLoaded')->getReturnType())->toBe('bool');
+});
+
+it('MapRendererInterface render() returns MapImage', function () {
+    $reflection = new ReflectionClass(MapRendererInterface::class);
+
+    expect((string) $reflection->getMethod('render')->getReturnType())->toBe(MapImage::class)
+        ->and((string) $reflection->getMethod('legend')->getReturnType())->toBe(MapImage::class)
+        ->and((string) $reflection->getMethod('scalebar')->getReturnType())->toBe(MapImage::class);
+});
+
+it('OgcHandlerInterface service() returns OgcService', function () {
+    $reflection = new ReflectionClass(OgcHandlerInterface::class);
+
+    expect((string) $reflection->getMethod('service')->getReturnType())
+        ->toBe(OgcService::class);
+});

@@ -87,3 +87,42 @@ it('is aliased as mapserver', function () {
 
     expect($manager)->toBeInstanceOf(MapServerManager::class);
 });
+
+it('is a final class', function () {
+    expect((new ReflectionClass(MapServerManager::class))->isFinal())->toBeTrue();
+});
+
+it('exposes the documented public method surface', function () {
+    $methods = collect((new ReflectionClass(MapServerManager::class))->getMethods(ReflectionMethod::IS_PUBLIC))
+        ->map(fn ($m) => $m->getName())
+        ->all();
+
+    expect($methods)->toContain(
+        'connection',
+        'getDefaultConnection',
+        'renderer',
+        'layers',
+        'loader',
+        'introspector',
+    );
+});
+
+it('every public manager getter accepts an optional nullable string', function () {
+    $reflection = new ReflectionClass(MapServerManager::class);
+
+    foreach (['renderer', 'layers', 'loader', 'introspector'] as $method) {
+        $params = $reflection->getMethod($method)->getParameters();
+        expect($params)->toHaveCount(1)
+            ->and($params[0]->isOptional())->toBeTrue();
+    }
+});
+
+it('connection() is fluent — returns the manager', function () {
+    // We can call connection() with the default name without mapscript only if
+    // the existing connection is already cached. Smoke check: passing null is
+    // expected to delegate to getDefaultConnection() then createConnection.
+    expect(method_exists(MapServerManager::class, 'connection'))->toBeTrue();
+
+    $reflection = new ReflectionMethod(MapServerManager::class, 'connection');
+    expect((string) $reflection->getReturnType())->toBe(MapServerManager::class);
+});

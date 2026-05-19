@@ -63,3 +63,15 @@ it('exposes exactly three documented validation rules', function () {
 it('mirrors the WMS request rule shape', function () {
     expect((new WfsRequest)->rules())->toBe((new WmsRequest)->rules());
 });
+
+it('the SERVICE rule list is [required, string]', function () {
+    expect((new WfsRequest)->rules()['SERVICE'])->toBe(['required', 'string']);
+});
+
+it('the REQUEST rule list is [required, string]', function () {
+    expect((new WfsRequest)->rules()['REQUEST'])->toBe(['required', 'string']);
+});
+
+it('the VERSION rule list is [sometimes, string]', function () {
+    expect((new WfsRequest)->rules()['VERSION'])->toBe(['sometimes', 'string']);
+});
