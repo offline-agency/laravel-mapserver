@@ -1,3 +1,20 @@
+## v0.0.3 (2026-05-19)
+
+### [0.0.3](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.2...v0.0.3) (2026-05-19)
+
+
+### Tests
+
+* **services:** expand LayerManager, MapIntrospector, WmsHandler and WfsHandler coverage ([a10f7e6](https://github.com/offline-agency/laravel-mapserver/commit/a10f7e6d5e13c2f0448027fe243e4ddb38658f52))
+* expand contracts, data, filament, http and feature suites ([d2f5701](https://github.com/offline-agency/laravel-mapserver/commit/d2f570195f3e3c6611e29980d2b56be2d8ea4616))
+
+
+### Continuous Integration
+
+* build and install MapScript in unit test job ([86dea98](https://github.com/offline-agency/laravel-mapserver/commit/86dea98e6e8626b08a17db3113ef7d3673ccdaef))
+
+
+
 ## v0.0.2 (2026-05-19)
 
 ### [0.0.2](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.1...v0.0.2) (2026-05-19)
