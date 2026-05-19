@@ -1,3 +1,16 @@
+## v0.0.2 (2026-05-19)
+
+### [0.0.2](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.1...v0.0.2) (2026-05-19)
+
+
+### Tests
+
+* cross 1000 passing tests with namespace/invariants suites ([91d12d0](https://github.com/offline-agency/laravel-mapserver/commit/91d12d0241ebe9192397f534c7ffb2996dee9e54))
+* deepen controller, openapi, and composer-shape coverage to 1077 ([fac65f1](https://github.com/offline-agency/laravel-mapserver/commit/fac65f11a093d23c2db98071c381768cfba51bd7))
+* increase coverage from 235 to 658 tests across the package ([b3874e5](https://github.com/offline-agency/laravel-mapserver/commit/b3874e5caa1f21ebfc3da953cbe6ba4a5e99d117))
+
+
+
 ## v0.0.1 (2026-05-19)
 
 ### [0.0.1](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.0...v0.0.1) (2026-05-19)
