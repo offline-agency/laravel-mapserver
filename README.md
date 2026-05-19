@@ -1,6 +1,7 @@
 # Laravel MapServer
 
 [![CI](https://github.com/offline-agency/laravel-mapserver/actions/workflows/ci.yml/badge.svg)](https://github.com/offline-agency/laravel-mapserver/actions)
+[![codecov](https://codecov.io/gh/offline-agency/laravel-mapserver/branch/main/graph/badge.svg)](https://codecov.io/gh/offline-agency/laravel-mapserver)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/offline-agency/laravel-mapserver.svg)](https://packagist.org/packages/offline-agency/laravel-mapserver)
 [![PHP Version](https://img.shields.io/packagist/php-v/offline-agency/laravel-mapserver.svg)](https://packagist.org/packages/offline-agency/laravel-mapserver)
 [![License](https://img.shields.io/packagist/l/offline-agency/laravel-mapserver.svg)](https://packagist.org/packages/offline-agency/laravel-mapserver)
