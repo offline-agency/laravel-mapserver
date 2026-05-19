@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Event;
+use OfflineAgency\LaravelMapserver\Enums\OgcService;
+use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\OgcRequestFactory;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
@@ -42,4 +45,22 @@ it('returns a response with content-type header', function () {
     $response = $this->handler->handleRequest($request);
 
     expect($response->headers->get('Content-Type'))->not->toBeEmpty();
+});
+
+it('dispatches OgcRequestHandled on success with successful=true', function () {
+    Event::fake([OgcRequestHandled::class]);
+
+    $request = Request::create('/wfs', 'GET', [
+        'SERVICE' => 'WFS',
+        'REQUEST' => 'GetCapabilities',
+    ]);
+
+    $this->handler->handleRequest($request);
+
+    Event::assertDispatched(
+        OgcRequestHandled::class,
+        fn (OgcRequestHandled $event): bool => $event->service === OgcService::Wfs
+            && $event->request === 'GETCAPABILITIES'
+            && $event->successful === true,
+    );
 });

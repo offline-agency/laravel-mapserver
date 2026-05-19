@@ -24,15 +24,16 @@ final class InstallCommand extends Command
             '--force' => (bool) $this->option('force'),
         ]);
 
-        $configPublished = config_path('mapserver.php');
+        $configPublished = self::escape(config_path('mapserver.php'));
         render("<div>✓ Config published to <span class='text-blue-400'>{$configPublished}</span></div>");
 
         $tempPath = is_string(config('mapserver.paths.temp')) ? config('mapserver.paths.temp') : storage_path('mapserver/tmp');
+        $safeTempPath = self::escape($tempPath);
         if (! $files->isDirectory($tempPath)) {
             $files->makeDirectory($tempPath, 0o755, true);
-            render("<div>✓ Created temp directory <span class='text-blue-400'>{$tempPath}</span></div>");
+            render("<div>✓ Created temp directory <span class='text-blue-400'>{$safeTempPath}</span></div>");
         } else {
-            render("<div class='text-gray-500'>✓ Temp directory exists at {$tempPath}</div>");
+            render("<div class='text-gray-500'>✓ Temp directory exists at {$safeTempPath}</div>");
         }
 
         if (extension_loaded('mapscript')) {
@@ -44,5 +45,10 @@ final class InstallCommand extends Command
         render("<div class='mt-1 px-1 bg-green-500 text-white font-bold'>Installation complete.</div>");
 
         return self::SUCCESS;
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

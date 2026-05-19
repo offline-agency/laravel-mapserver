@@ -26,14 +26,19 @@ final class WfsHandler implements OgcHandlerInterface
     public function handleRequest(Request $request): Response
     {
         $start = microtime(true);
+        $successful = false;
 
         try {
-            return $this->dispatch($request);
+            $response = $this->dispatch($request);
+            $successful = true;
+
+            return $response;
         } finally {
             OgcRequestHandled::dispatch(
                 OgcService::Wfs,
                 strtoupper((string) $request->query('REQUEST', '')),
                 (microtime(true) - $start) * 1000,
+                $successful,
             );
         }
     }

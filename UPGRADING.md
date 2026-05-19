@@ -17,6 +17,13 @@ also changed name and signature:
 Update any catch clauses accordingly. The exception still extends
 `MapServerException`.
 
+### `OgcRequestHandled` now carries a `successful` flag
+
+The event has a new `bool $successful` field (defaults to `true`). It is
+set to `false` when the WMS/WFS handler raises before producing a
+response. Listeners that aggregate request metrics should branch on it
+to avoid conflating failures with successes.
+
 ### OGC handlers implement a shared contract
 
 `WmsHandler` and `WfsHandler` now implement `OgcHandlerInterface`. They

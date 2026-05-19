@@ -24,7 +24,9 @@ final class ValidateMapFileCommand extends Command
             ? $this->argument('connection')
             : $manager->getDefaultConnection();
 
-        render("<div class='px-1 my-1 bg-blue-500 text-white font-bold'>Validating connection '{$connection}'</div>");
+        $safeConnection = self::escape($connection);
+
+        render("<div class='px-1 my-1 bg-blue-500 text-white font-bold'>Validating connection '{$safeConnection}'</div>");
 
         try {
             $loader = $manager->loader($connection);
@@ -40,12 +42,13 @@ final class ValidateMapFileCommand extends Command
             return self::FAILURE;
         }
 
-        $path = (string) $loader->getMapFilePath();
+        $path = self::escape((string) $loader->getMapFilePath());
         $layers = $manager->layers($connection);
+        $layerCount = $layers->count();
         $layerLines = $layers->all()->map(fn ($layer): string => sprintf(
             '<li><span class="text-gray-400">%s</span> <span>%s</span> <span class="text-blue-400">[%s]</span> <span class="text-green-400">%s</span></li>',
             str_pad((string) $layer->index, 3, '0', STR_PAD_LEFT),
-            htmlspecialchars($layer->name),
+            self::escape($layer->name),
             $layer->type->value,
             $layer->status->value,
         ))->implode('');
@@ -53,7 +56,7 @@ final class ValidateMapFileCommand extends Command
         render(<<<HTML
             <div class="my-1">
                 <div class="text-green-500">✓ Mapfile loaded: {$path}</div>
-                <div class="text-gray-500">Layers: {$layers->count()}</div>
+                <div class="text-gray-500">Layers: {$layerCount}</div>
                 <ul>{$layerLines}</ul>
                 <div class="mt-1 px-1 bg-green-500 text-white font-bold">Validation passed.</div>
             </div>
@@ -64,6 +67,12 @@ final class ValidateMapFileCommand extends Command
 
     private function renderError(string $message): void
     {
-        render("<div class='px-1 my-1 bg-red-500 text-white font-bold'>{$message}</div>");
+        $safe = self::escape($message);
+        render("<div class='px-1 my-1 bg-red-500 text-white font-bold'>{$safe}</div>");
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

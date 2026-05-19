@@ -15,5 +15,6 @@ final class OgcRequestHandled
         public readonly OgcService $service,
         public readonly string $request,
         public readonly float $durationMs,
+        public readonly bool $successful = true,
     ) {}
 }

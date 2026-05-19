@@ -24,7 +24,8 @@ final class ListLayersCommand extends Command
         try {
             $layers = $manager->layers($connection)->all();
         } catch (\Throwable $e) {
-            render("<div class='px-1 my-1 bg-red-500 text-white font-bold'>{$e->getMessage()}</div>");
+            $safe = self::escape($e->getMessage());
+            render("<div class='px-1 my-1 bg-red-500 text-white font-bold'>{$safe}</div>");
 
             return self::FAILURE;
         }
@@ -38,8 +39,10 @@ final class ListLayersCommand extends Command
             return self::SUCCESS;
         }
 
+        $safeConnection = self::escape($connection);
+
         if ($layers->isEmpty()) {
-            render("<div class='px-1 my-1 bg-yellow-500 text-black'>No layers found for connection '{$connection}'.</div>");
+            render("<div class='px-1 my-1 bg-yellow-500 text-black'>No layers found for connection '{$safeConnection}'.</div>");
 
             return self::SUCCESS;
         }
@@ -47,16 +50,16 @@ final class ListLayersCommand extends Command
         $rows = $layers->map(fn ($layer): string => sprintf(
             '<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
             $layer->index,
-            htmlspecialchars($layer->name),
+            self::escape($layer->name),
             $layer->type->value,
             $layer->status->value,
             $layer->connectionType !== null ? $layer->connectionType->value : '-',
-            $layer->projection !== null ? $layer->projection->definition : '-',
+            self::escape($layer->projection !== null ? $layer->projection->definition : '-'),
         ))->implode('');
 
         render(<<<HTML
             <div class="my-1">
-                <div class="px-1 bg-blue-500 text-white font-bold">Layers for '{$connection}'</div>
+                <div class="px-1 bg-blue-500 text-white font-bold">Layers for '{$safeConnection}'</div>
                 <table>
                     <thead>
                         <tr><th>#</th><th>Name</th><th>Type</th><th>Status</th><th>Connection</th><th>Projection</th></tr>
@@ -67,5 +70,10 @@ final class ListLayersCommand extends Command
         HTML);
 
         return self::SUCCESS;
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

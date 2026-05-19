@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OfflineAgency\LaravelMapserver\Filament\Pages;
 
 use Filament\Pages\Page;
-use Illuminate\Contracts\View\View;
 use OfflineAgency\LaravelMapserver\MapServerManager;
 
 final class MapViewer extends Page
@@ -15,17 +14,6 @@ final class MapViewer extends Page
     protected static ?string $title = 'MapServer Viewer';
 
     protected static ?string $slug = 'mapserver/viewer';
-
-    public function render(): View
-    {
-        /** @var view-string $viewName */
-        $viewName = 'mapserver::filament.pages.map-viewer';
-
-        return view($viewName, [
-            'connections' => $this->connections,
-            'selectedConnection' => $this->selectedConnection,
-        ]);
-    }
 
     /** @var array<int, array<string, mixed>> */
     public array $connections = [];
@@ -46,5 +34,21 @@ final class MapViewer extends Page
         }
 
         $this->selectedConnection = $manager->getDefaultConnection();
+    }
+
+    public function getView(): string
+    {
+        return 'mapserver::filament.pages.map-viewer';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return [
+            'connections' => $this->connections,
+            'selectedConnection' => $this->selectedConnection,
+        ];
     }
 }
