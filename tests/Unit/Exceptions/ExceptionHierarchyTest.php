@@ -5,8 +5,8 @@ declare(strict_types=1);
 use OfflineAgency\LaravelMapserver\Exceptions\ExtensionNotLoadedException;
 use OfflineAgency\LaravelMapserver\Exceptions\InvalidProjectionException;
 use OfflineAgency\LaravelMapserver\Exceptions\LayerNotFoundException;
+use OfflineAgency\LaravelMapserver\Exceptions\MapFileInvalidException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileNotFoundException;
-use OfflineAgency\LaravelMapserver\Exceptions\MapFileParseException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapServerException;
 use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 
@@ -21,7 +21,7 @@ it('has all exceptions extending MapServerException', function (string $class) {
 })->with([
     ExtensionNotLoadedException::class,
     MapFileNotFoundException::class,
-    MapFileParseException::class,
+    MapFileInvalidException::class,
     LayerNotFoundException::class,
     RenderException::class,
     InvalidProjectionException::class,
@@ -40,8 +40,8 @@ it('creates MapFileNotFoundException with path', function () {
     expect($e->getMessage())->toContain('/path/to/map.map');
 });
 
-it('creates MapFileParseException with file and error', function () {
-    $e = MapFileParseException::forFile('/path/to/map.map', 'syntax error');
+it('creates MapFileInvalidException with path and reason', function () {
+    $e = MapFileInvalidException::forPath('/path/to/map.map', 'syntax error');
 
     expect($e->getMessage())->toContain('/path/to/map.map')
         ->and($e->getMessage())->toContain('syntax error');
@@ -70,7 +70,7 @@ it('can catch all exceptions as MapServerException', function () {
     $exceptions = [
         ExtensionNotLoadedException::create(),
         MapFileNotFoundException::forPath('/test'),
-        MapFileParseException::forFile('/test', 'error'),
+        MapFileInvalidException::forPath('/test', 'error'),
         LayerNotFoundException::forName('test', '/test'),
         RenderException::fromMapScript('error'),
         InvalidProjectionException::forDefinition('bad'),

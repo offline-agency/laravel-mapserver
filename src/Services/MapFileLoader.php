@@ -7,8 +7,8 @@ namespace OfflineAgency\LaravelMapserver\Services;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Events\MapFileLoaded;
 use OfflineAgency\LaravelMapserver\Exceptions\ExtensionNotLoadedException;
+use OfflineAgency\LaravelMapserver\Exceptions\MapFileInvalidException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileNotFoundException;
-use OfflineAgency\LaravelMapserver\Exceptions\MapFileParseException;
 
 final class MapFileLoader implements MapFileLoaderInterface
 {
@@ -36,7 +36,7 @@ final class MapFileLoader implements MapFileLoaderInterface
             $this->mapObj = $map;
             $this->mapFilePath = $path;
         } catch (\Throwable $e) {
-            throw MapFileParseException::forFile($path, $e->getMessage());
+            throw MapFileInvalidException::forPath($path, $e->getMessage());
         }
 
         MapFileLoaded::dispatch($path);

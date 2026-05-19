@@ -6,8 +6,8 @@ namespace OfflineAgency\LaravelMapserver\Console;
 
 use Illuminate\Console\Command;
 use OfflineAgency\LaravelMapserver\Exceptions\ExtensionNotLoadedException;
+use OfflineAgency\LaravelMapserver\Exceptions\MapFileInvalidException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileNotFoundException;
-use OfflineAgency\LaravelMapserver\Exceptions\MapFileParseException;
 use OfflineAgency\LaravelMapserver\MapServerManager;
 
 final class ValidateMapFileCommand extends Command
@@ -34,7 +34,7 @@ final class ValidateMapFileCommand extends Command
             $this->error($e->getMessage());
 
             return self::FAILURE;
-        } catch (MapFileParseException $e) {
+        } catch (MapFileInvalidException $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;
