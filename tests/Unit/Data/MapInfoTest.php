@@ -108,3 +108,52 @@ it('round-trips arbitrary image types through toArray', function (string $imageT
 
     expect($info->toArray()['imageType'])->toBe($imageType);
 })->with(['png', 'jpeg', 'png8', 'svg', 'pdf']);
+
+it('exposes only the documented keys', function () {
+    $info = new MapInfo(
+        name: 'x',
+        width: 1,
+        height: 1,
+        extent: new BoundingBox(0, 0, 1, 1),
+        projection: null,
+        units: MapUnit::Meters,
+        imageType: 'png',
+        layerCount: 0,
+    );
+
+    expect(array_keys($info->toArray()))
+        ->toBe(['name', 'width', 'height', 'extent', 'projection', 'units', 'imageType', 'layerCount']);
+});
+
+it('preserves zero dimensions and zero layer count', function () {
+    $info = new MapInfo(
+        name: 'empty',
+        width: 0,
+        height: 0,
+        extent: new BoundingBox(0, 0, 0, 0),
+        projection: null,
+        units: MapUnit::Meters,
+        imageType: 'png',
+        layerCount: 0,
+    );
+
+    $array = $info->toArray();
+
+    expect($array['width'])->toBe(0)
+        ->and($array['height'])->toBe(0)
+        ->and($array['layerCount'])->toBe(0);
+});
+
+it('serialises the projection field via Projection::definition', function () {
+    $info = new MapInfo(
+        name: 'p',
+        width: 1, height: 1,
+        extent: new BoundingBox(0, 0, 1, 1),
+        projection: new Projection('+proj=merc +datum=WGS84'),
+        units: MapUnit::Meters,
+        imageType: 'png',
+        layerCount: 0,
+    );
+
+    expect($info->toArray()['projection'])->toBe('+proj=merc +datum=WGS84');
+});

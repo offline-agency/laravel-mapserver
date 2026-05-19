@@ -85,3 +85,47 @@ it('exposes the package description as a non-empty string', function () {
         ->not->toBe('')
         ->toContain('MapServer');
 });
+
+it('every endpoint URI begins with a leading slash', function () {
+    $endpoints = (new MapServerController)->welcome()->getData()['endpoints'];
+
+    foreach ($endpoints as $endpoint) {
+        expect((string) $endpoint['uri'])->toStartWith('/');
+    }
+});
+
+it('every endpoint name is in the expected set', function () {
+    $endpoints = (new MapServerController)->welcome()->getData()['endpoints'];
+    $names = array_map(fn ($e) => (string) $e['name'], $endpoints);
+
+    sort($names);
+    expect($names)->toBe(['Legend', 'Map', 'WFS', 'WMS']);
+});
+
+it('endpoints count is exactly 4', function () {
+    expect((new MapServerController)->welcome()->getData()['endpoints'])->toHaveCount(4);
+});
+
+it('mapscriptLoaded flag matches the runtime', function () {
+    expect((new MapServerController)->welcome()->getData()['mapscriptLoaded'])
+        ->toBe(extension_loaded('mapscript'));
+});
+
+it('phpVersion reflects PHP_VERSION constant', function () {
+    expect((new MapServerController)->welcome()->getData()['phpVersion'])
+        ->toBe(PHP_VERSION);
+});
+
+it('maps key is a list of strings only', function () {
+    config()->set('mapserver.maps', [
+        'a' => ['mapfile' => '/x'],
+        'b' => ['mapfile' => '/y'],
+    ]);
+
+    $maps = (new MapServerController)->welcome()->getData()['maps'];
+
+    expect($maps)->toBeArray();
+    foreach ($maps as $name) {
+        expect($name)->toBeString();
+    }
+});

@@ -59,3 +59,37 @@ it('preserves a custom image mode through fromType', function () {
 
     expect($format->imageMode)->toBe(ImageMode::Byte);
 });
+
+it('class is final and readonly', function () {
+    $reflection = new ReflectionClass(OutputFormat::class);
+    expect($reflection->isFinal())->toBeTrue()
+        ->and($reflection->isReadOnly())->toBeTrue();
+});
+
+it('exposes the four documented constructor properties', function () {
+    $params = (new ReflectionClass(OutputFormat::class))->getConstructor()?->getParameters();
+
+    expect($params)->not->toBeNull()
+        ->and(array_map(fn ($p) => $p->getName(), $params))
+        ->toBe(['type', 'mimeType', 'extension', 'imageMode']);
+});
+
+it('fromType honours every ImageMode argument', function (ImageMode $mode) {
+    $format = OutputFormat::fromType(OutputFormatType::PNG, $mode);
+
+    expect($format->imageMode)->toBe($mode);
+})->with(ImageMode::cases());
+
+it('directly-constructed instance preserves all fields verbatim', function () {
+    $format = new OutputFormat(
+        type: OutputFormatType::JPEG,
+        mimeType: 'image/jpeg-custom',
+        extension: 'jpg',
+        imageMode: ImageMode::RGB,
+    );
+
+    expect($format->type)->toBe(OutputFormatType::JPEG)
+        ->and($format->mimeType)->toBe('image/jpeg-custom')
+        ->and($format->extension)->toBe('jpg')
+        ->and($format->imageMode)->toBe(ImageMode::RGB);
+});

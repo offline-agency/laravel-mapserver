@@ -49,3 +49,13 @@ it('reflects a non-default connection name when overridden in config', function 
     expect($preview['connection'])->toBe('cadastre')
         ->and($preview['mapfile'])->toBe('/m/c.map');
 });
+
+it('returns the documented array shape', function () {
+    $preview = (new MapPreviewWidget)->getPreview();
+
+    expect(array_keys($preview))->toBe(['connection', 'mapfile', 'extension']);
+});
+
+it('connection key is always a string', function () {
+    expect((new MapPreviewWidget)->getPreview()['connection'])->toBeString();
+});

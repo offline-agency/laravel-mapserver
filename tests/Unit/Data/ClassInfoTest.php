@@ -74,3 +74,26 @@ it('preserves zero scale denominators in the array shape', function () {
     expect($array['minScaleDenom'])->toBe(0.0)
         ->and($array['maxScaleDenom'])->toBe(0.0);
 });
+
+it('exposes only the documented keys', function () {
+    expect(array_keys((new ClassInfo('x', 0))->toArray()))
+        ->toBe(['name', 'index', 'expression', 'minScaleDenom', 'maxScaleDenom']);
+});
+
+it('preserves an empty-string name and zero index', function () {
+    $class = new ClassInfo(name: '', index: 0);
+
+    expect($class->name)->toBe('')
+        ->and($class->index)->toBe(0);
+});
+
+it('round-trips name and expression through toArray', function (string $name, string $expression) {
+    $array = (new ClassInfo(name: $name, index: 0, expression: $expression))->toArray();
+
+    expect($array['name'])->toBe($name)
+        ->and($array['expression'])->toBe($expression);
+})->with([
+    ['cities', '([population] > 10000)'],
+    ['roads', '([type] = "highway")'],
+    ['default', ''],
+]);

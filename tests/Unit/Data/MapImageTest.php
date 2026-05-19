@@ -119,3 +119,52 @@ it('handles empty byte payloads gracefully', function () {
         ->and($image->toDataUri())->toBe('data:image/png;base64,')
         ->and($image->toResponse()->headers->get('Content-Length'))->toBe('0');
 });
+
+it('preserves width and height regardless of byte content', function (int $width, int $height) {
+    $image = new MapImage(
+        bytes: 'x',
+        format: OutputFormatType::PNG,
+        width: $width,
+        height: $height,
+        mimeType: 'image/png',
+    );
+
+    expect($image->width)->toBe($width)
+        ->and($image->height)->toBe($height);
+})->with([
+    [1, 1],
+    [256, 256],
+    [1024, 768],
+    [4096, 4096],
+]);
+
+it('toResponse sets a 200 status across every format', function (OutputFormatType $format) {
+    $image = new MapImage(
+        bytes: 'data',
+        format: $format,
+        width: 1,
+        height: 1,
+        mimeType: $format->mimeType(),
+    );
+
+    expect($image->toResponse()->getStatusCode())->toBe(200);
+})->with(OutputFormatType::cases());
+
+it('data URI base64 portion equals toBase64() output', function () {
+    $image = new MapImage(
+        bytes: 'hello-world',
+        format: OutputFormatType::PNG,
+        width: 1,
+        height: 1,
+        mimeType: 'image/png',
+    );
+
+    $expectedSuffix = ';base64,'.$image->toBase64();
+    expect($image->toDataUri())->toEndWith($expectedSuffix);
+});
+
+it('class is final and readonly', function () {
+    $reflection = new ReflectionClass(MapImage::class);
+    expect($reflection->isFinal())->toBeTrue()
+        ->and($reflection->isReadOnly())->toBeTrue();
+});

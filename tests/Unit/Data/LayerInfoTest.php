@@ -105,3 +105,55 @@ it('serialises nullable fields as null when omitted', function () {
         ->and($array['numClasses'])->toBe(0)
         ->and($array['metadata'])->toBe([]);
 });
+
+it('exposes only the documented keys', function () {
+    $array = (new LayerInfo(name: 'x', type: LayerType::Point, status: Status::On, index: 0))->toArray();
+
+    expect(array_keys($array))->toBe([
+        'name', 'type', 'status', 'index',
+        'connectionType', 'connection', 'data',
+        'extent', 'projection',
+        'opacity', 'minScaleDenom', 'maxScaleDenom',
+        'numClasses', 'metadata',
+    ]);
+});
+
+it('preserves a metadata array verbatim', function () {
+    $metadata = [
+        'wms_title' => 'Roads',
+        'wms_srs' => 'EPSG:4326',
+        'ows_extent' => '-180 -90 180 90',
+    ];
+
+    $layer = new LayerInfo(
+        name: 'x',
+        type: LayerType::Line,
+        status: Status::On,
+        index: 0,
+        metadata: $metadata,
+    );
+
+    expect($layer->toArray()['metadata'])->toBe($metadata);
+});
+
+it('preserves opacity bounds 0 and 100', function () {
+    $low = new LayerInfo(name: 'a', type: LayerType::Point, status: Status::On, index: 0, opacity: 0);
+    $high = new LayerInfo(name: 'b', type: LayerType::Point, status: Status::On, index: 1, opacity: 100);
+
+    expect($low->toArray()['opacity'])->toBe(0)
+        ->and($high->toArray()['opacity'])->toBe(100);
+});
+
+it('preserves scale denominators on both ends of a range', function () {
+    $layer = new LayerInfo(
+        name: 'x',
+        type: LayerType::Line,
+        status: Status::On,
+        index: 0,
+        minScaleDenom: 100.0,
+        maxScaleDenom: 1_000_000.0,
+    );
+
+    expect($layer->toArray()['minScaleDenom'])->toBe(100.0)
+        ->and($layer->toArray()['maxScaleDenom'])->toBe(1_000_000.0);
+});

@@ -50,3 +50,17 @@ it('builds endpoint URIs from the configured prefix even when nested with slashe
     expect($endpoints['wms'])->toBe('/maps/v1/wms')
         ->and($endpoints['wfs'])->toBe('/maps/v1/wfs');
 });
+
+it('returns the documented array shape', function () {
+    $endpoints = (new OgcRequestsWidget)->getEndpoints();
+
+    expect(array_keys($endpoints))->toBe(['enabled', 'prefix', 'wms', 'wfs']);
+});
+
+it('prefix is always a string', function () {
+    expect((new OgcRequestsWidget)->getEndpoints()['prefix'])->toBeString();
+});
+
+it('enabled is always a boolean', function () {
+    expect((new OgcRequestsWidget)->getEndpoints()['enabled'])->toBeBool();
+});

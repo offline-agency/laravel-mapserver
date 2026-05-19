@@ -63,3 +63,15 @@ it('every case has a non-empty mime type and extension', function (OutputFormatT
 it('PNG and PNG8 share the same mime type', function () {
     expect(OutputFormatType::PNG->mimeType())->toBe(OutputFormatType::PNG8->mimeType());
 });
+
+it('mime types follow a type/subtype pattern', function (OutputFormatType $format) {
+    expect($format->mimeType())->toMatch('#^[a-z]+/[a-z0-9.+-]+$#i');
+})->with(OutputFormatType::cases());
+
+it('extensions are short alphanumeric strings', function (OutputFormatType $format) {
+    expect($format->extension())->toMatch('/^[a-z0-9]{2,8}$/');
+})->with(OutputFormatType::cases());
+
+it('every backing value is a lowercase alpha-numeric string', function (OutputFormatType $format) {
+    expect($format->value)->toMatch('/^[a-z0-9]+$/');
+})->with(OutputFormatType::cases());

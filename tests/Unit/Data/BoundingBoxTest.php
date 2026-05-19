@@ -131,3 +131,46 @@ it('accepts negative padding to shrink the box', function () {
 
     expect($shrunk->toArray())->toBe([1.0, 1.0, 9.0, 9.0]);
 });
+
+it('supports negative coordinates', function () {
+    $bbox = new BoundingBox(-180.0, -90.0, 180.0, 90.0);
+
+    expect($bbox->width())->toBe(360.0)
+        ->and($bbox->height())->toBe(180.0)
+        ->and($bbox->center())->toBe([0.0, 0.0]);
+});
+
+it('center is the geometric midpoint', function (float $minX, float $minY, float $maxX, float $maxY, array $expected) {
+    $bbox = new BoundingBox($minX, $minY, $maxX, $maxY);
+
+    expect($bbox->center())->toBe($expected);
+})->with([
+    [0.0, 0.0, 10.0, 10.0, [5.0, 5.0]],
+    [-10.0, -10.0, 10.0, 10.0, [0.0, 0.0]],
+    [5.0, 5.0, 5.0, 5.0, [5.0, 5.0]],
+    [0.0, 0.0, 100.0, 0.0, [50.0, 0.0]],
+]);
+
+it('width and height handle fractional coordinates', function () {
+    $bbox = new BoundingBox(0.5, 1.25, 10.75, 2.5);
+
+    expect($bbox->width())->toBe(10.25)
+        ->and($bbox->height())->toBe(1.25);
+});
+
+it('toArray order is [minX, minY, maxX, maxY]', function () {
+    $bbox = new BoundingBox(1.0, 2.0, 3.0, 4.0);
+
+    expect($bbox->toArray()[0])->toBe(1.0)
+        ->and($bbox->toArray()[1])->toBe(2.0)
+        ->and($bbox->toArray()[2])->toBe(3.0)
+        ->and($bbox->toArray()[3])->toBe(4.0);
+});
+
+it('zero-padding produces an equal-valued but distinct box', function () {
+    $bbox = new BoundingBox(1.0, 2.0, 3.0, 4.0);
+    $padded = $bbox->withPadding(0.0);
+
+    expect($padded->toArray())->toBe($bbox->toArray())
+        ->and($padded)->not->toBe($bbox);
+});

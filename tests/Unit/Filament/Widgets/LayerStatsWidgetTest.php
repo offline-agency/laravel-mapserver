@@ -15,3 +15,24 @@ it('returns zeroed stats when the mapserver manager cannot resolve layers', func
         'byType' => [],
     ]);
 });
+
+it('returns the documented array shape', function () {
+    $stats = (new LayerStatsWidget)->getStats();
+
+    expect(array_keys($stats))->toBe(['total', 'enabled', 'byType']);
+});
+
+it('returns integer total and enabled counters', function () {
+    $stats = (new LayerStatsWidget)->getStats();
+
+    expect($stats['total'])->toBeInt()
+        ->and($stats['enabled'])->toBeInt();
+});
+
+it('byType is always an array', function () {
+    expect((new LayerStatsWidget)->getStats()['byType'])->toBeArray();
+});
+
+it('class is final', function () {
+    expect((new ReflectionClass(LayerStatsWidget::class))->isFinal())->toBeTrue();
+});

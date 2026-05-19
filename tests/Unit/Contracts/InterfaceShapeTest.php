@@ -81,3 +81,39 @@ it('WmsHandler and WfsHandler implement OgcHandlerInterface', function () {
     expect(is_a(WmsHandler::class, OgcHandlerInterface::class, true))->toBeTrue()
         ->and(is_a(WfsHandler::class, OgcHandlerInterface::class, true))->toBeTrue();
 });
+
+it('every contract is an interface, not a class or trait', function (string $contract) {
+    $reflection = new ReflectionClass($contract);
+
+    expect($reflection->isInterface())->toBeTrue()
+        ->and($reflection->isTrait())->toBeFalse();
+})->with([
+    LayerManagerInterface::class,
+    MapFileLoaderInterface::class,
+    MapIntrospectorInterface::class,
+    MapRendererInterface::class,
+    OgcHandlerInterface::class,
+]);
+
+it('every contract lives in the Contracts namespace', function (string $contract) {
+    expect((new ReflectionClass($contract))->getNamespaceName())
+        ->toBe('OfflineAgency\LaravelMapserver\Contracts');
+})->with([
+    LayerManagerInterface::class,
+    MapFileLoaderInterface::class,
+    MapIntrospectorInterface::class,
+    MapRendererInterface::class,
+    OgcHandlerInterface::class,
+]);
+
+it('every contract method is declared public', function (string $contract) {
+    foreach ((new ReflectionClass($contract))->getMethods() as $method) {
+        expect($method->isPublic())->toBeTrue();
+    }
+})->with([
+    LayerManagerInterface::class,
+    MapFileLoaderInterface::class,
+    MapIntrospectorInterface::class,
+    MapRendererInterface::class,
+    OgcHandlerInterface::class,
+]);
