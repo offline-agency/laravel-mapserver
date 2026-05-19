@@ -1,3 +1,9 @@
+## v0.0.1 (2026-05-19)
+
+### [0.0.1](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.0...v0.0.1) (2026-05-19)
+
+
+
 # Changelog
 
 All notable changes to `laravel-mapserver` will be documented in this file.
