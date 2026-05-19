@@ -1,0 +1,56 @@
+MAP
+  NAME "layer_attrs"
+  STATUS ON
+  SIZE 256 256
+  EXTENT -180 -90 180 90
+  IMAGECOLOR 255 255 255
+
+  LAYER
+    NAME "scaled_layer"
+    TYPE POLYGON
+    STATUS ON
+    OPACITY 50
+    MINSCALEDENOM 1000
+    MAXSCALEDENOM 1000000
+    PROJECTION
+      "init=epsg:4326"
+    END
+    METADATA
+      "title" "Scaled Layer"
+      "abstract" "Used to test optional attributes"
+    END
+    FEATURE
+      POINTS
+        -1 -1
+        -1 1
+        1 1
+        1 -1
+        -1 -1
+      END
+    END
+    CLASS
+      NAME "default"
+      STYLE
+        COLOR 100 100 100
+      END
+    END
+  END
+
+  LAYER
+    NAME "bare_layer"
+    TYPE LINE
+    STATUS OFF
+    FEATURE
+      POINTS
+        0 0
+        1 1
+      END
+    END
+    CLASS
+      NAME "default"
+      STYLE
+        COLOR 0 0 0
+      END
+    END
+  END
+END
