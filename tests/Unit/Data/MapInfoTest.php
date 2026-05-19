@@ -78,3 +78,33 @@ it('converts to array with null projection', function () {
 
     expect($info->toArray()['projection'])->toBeNull();
 });
+
+it('serialises the extent as a four-tuple of floats', function () {
+    $info = new MapInfo(
+        name: 'extent-check',
+        width: 256,
+        height: 256,
+        extent: new BoundingBox(1.5, 2.5, 3.5, 4.5),
+        projection: null,
+        units: MapUnit::Meters,
+        imageType: 'png',
+        layerCount: 1,
+    );
+
+    expect($info->toArray()['extent'])->toBe([1.5, 2.5, 3.5, 4.5]);
+});
+
+it('round-trips arbitrary image types through toArray', function (string $imageType) {
+    $info = new MapInfo(
+        name: 'fmt',
+        width: 10,
+        height: 10,
+        extent: new BoundingBox(0, 0, 1, 1),
+        projection: null,
+        units: MapUnit::Meters,
+        imageType: $imageType,
+        layerCount: 0,
+    );
+
+    expect($info->toArray()['imageType'])->toBe($imageType);
+})->with(['png', 'jpeg', 'png8', 'svg', 'pdf']);

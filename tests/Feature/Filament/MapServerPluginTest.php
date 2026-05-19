@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Filament\Contracts\Plugin;
+use Filament\Pages\Page;
+use Filament\Widgets\Widget;
 use OfflineAgency\LaravelMapserver\Filament\MapServerPlugin;
 use OfflineAgency\LaravelMapserver\Filament\Pages\MapViewer;
 use OfflineAgency\LaravelMapserver\Filament\Widgets\LayerStatsWidget;
@@ -39,4 +42,28 @@ it('provides OGC endpoints from the widget', function () {
             'wms' => '/gis/wms',
             'wfs' => '/gis/wfs',
         ]);
+});
+
+it('implements the Filament Plugin contract', function () {
+    expect(MapServerPlugin::make())->toBeInstanceOf(Plugin::class);
+});
+
+it('all advertised widget classes extend Filament Widget', function () {
+    foreach ([MapPreviewWidget::class, LayerStatsWidget::class, OgcRequestsWidget::class] as $widget) {
+        expect(is_subclass_of($widget, Widget::class))->toBeTrue();
+    }
+});
+
+it('MapViewer page extends Filament Page', function () {
+    expect(is_subclass_of(MapViewer::class, Page::class))->toBeTrue();
+});
+
+it('reports zero stats when no mapfile is configured', function () {
+    config()->set('mapserver.maps.main.mapfile', '');
+
+    $stats = (new LayerStatsWidget)->getStats();
+
+    expect($stats['total'])->toBe(0)
+        ->and($stats['enabled'])->toBe(0)
+        ->and($stats['byType'])->toBe([]);
 });

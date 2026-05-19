@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use OfflineAgency\LaravelMapserver\Exceptions\ExtensionNotLoadedException;
+use OfflineAgency\LaravelMapserver\Exceptions\IntrospectionException;
 use OfflineAgency\LaravelMapserver\Exceptions\InvalidProjectionException;
 use OfflineAgency\LaravelMapserver\Exceptions\LayerNotFoundException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileInvalidException;
@@ -25,7 +26,57 @@ it('has all exceptions extending MapServerException', function (string $class) {
     LayerNotFoundException::class,
     RenderException::class,
     InvalidProjectionException::class,
+    IntrospectionException::class,
 ]);
+
+it('creates IntrospectionException from mapscript error', function () {
+    $e = IntrospectionException::fromMapScript('cannot read metadata');
+
+    expect($e)->toBeInstanceOf(IntrospectionException::class)
+        ->and($e->getMessage())->toContain('cannot read metadata');
+});
+
+it('every exception extends RuntimeException via MapServerException', function (string $class) {
+    expect(new ReflectionClass($class))->isSubclassOf(RuntimeException::class)->toBeTrue();
+})->with([
+    ExtensionNotLoadedException::class,
+    MapFileNotFoundException::class,
+    MapFileInvalidException::class,
+    LayerNotFoundException::class,
+    RenderException::class,
+    InvalidProjectionException::class,
+    IntrospectionException::class,
+]);
+
+it('LayerNotFoundException message follows a stable format', function () {
+    expect(LayerNotFoundException::forName('roads', '/tmp/x.map')->getMessage())
+        ->toBe("Layer 'roads' not found in map file '/tmp/x.map'");
+});
+
+it('MapFileNotFoundException message follows a stable format', function () {
+    expect(MapFileNotFoundException::forPath('/tmp/missing.map')->getMessage())
+        ->toBe('Map file not found at: /tmp/missing.map');
+});
+
+it('MapFileInvalidException quotes the path and surfaces the reason', function () {
+    expect(MapFileInvalidException::forPath('/tmp/bad.map', 'parse error')->getMessage())
+        ->toBe("Invalid map file '/tmp/bad.map': parse error");
+});
+
+it('InvalidProjectionException references the offending definition', function () {
+    expect(InvalidProjectionException::forDefinition('bogus')->getMessage())
+        ->toContain('bogus');
+});
+
+it('RenderException prefixes the underlying mapscript error', function () {
+    expect(RenderException::fromMapScript('null returned')->getMessage())
+        ->toStartWith('Map rendering failed:');
+});
+
+it('IntrospectionException prefixes the underlying mapscript error', function () {
+    expect(IntrospectionException::fromMapScript('null returned')->getMessage())
+        ->toStartWith('Map introspection failed:');
+});
 
 it('creates ExtensionNotLoadedException with message', function () {
     $e = ExtensionNotLoadedException::create();

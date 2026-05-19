@@ -82,3 +82,44 @@ it('adapts endpoints to custom prefix', function () {
         ->assertSee('/gis/wms')
         ->assertSee('/gis/wfs');
 });
+
+it('shows the Debug On badge when debug mode is enabled', function () {
+    config()->set('mapserver.debug', true);
+
+    $this->get('/mapserver')
+        ->assertStatus(200)
+        ->assertSee('Debug On')
+        ->assertSee('Enabled');
+});
+
+it('shows debug as disabled by default', function () {
+    config()->set('mapserver.debug', false);
+
+    $this->get('/mapserver')
+        ->assertStatus(200)
+        ->assertSee('Disabled')
+        ->assertDontSee('Debug On');
+});
+
+it('lists every configured connection name on the welcome page', function () {
+    config()->set('mapserver.maps', [
+        'primary' => ['mapfile' => '/m/p.map'],
+        'cadastre' => ['mapfile' => '/m/c.map'],
+        'orthophoto' => ['mapfile' => '/m/o.map'],
+    ]);
+
+    $response = $this->get('/mapserver');
+
+    $response->assertStatus(200)
+        ->assertSee('primary')
+        ->assertSee('cadastre')
+        ->assertSee('orthophoto');
+});
+
+it('displays all four endpoint URIs as a complete set', function () {
+    $response = $this->get('/mapserver');
+
+    foreach (['/mapserver/wms', '/mapserver/wfs', '/mapserver/map', '/mapserver/legend'] as $uri) {
+        $response->assertSee($uri);
+    }
+});

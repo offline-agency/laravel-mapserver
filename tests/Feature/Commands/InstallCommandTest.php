@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
+use OfflineAgency\LaravelMapserver\Console\InstallCommand;
 
 beforeEach(function () {
     $this->tempDir = sys_get_temp_dir().'/mapserver-install-test-'.uniqid();
@@ -34,4 +35,33 @@ it('leaves an existing temp directory untouched', function () {
     $this->artisan('mapserver:install')->assertSuccessful();
 
     expect(File::exists($this->tempDir.'/keep-me.txt'))->toBeTrue();
+});
+
+it('accepts the --force flag without erroring', function () {
+    $this->artisan('mapserver:install', ['--force' => true])->assertSuccessful();
+});
+
+it('still succeeds when no temp path is configured', function () {
+    config()->set('mapserver.paths.temp', null);
+
+    $this->artisan('mapserver:install')->assertSuccessful();
+});
+
+it('exposes the documented signature and description', function () {
+    $command = new InstallCommand;
+
+    $reflection = new ReflectionClass($command);
+    $signature = $reflection->getProperty('signature')->getValue($command);
+    $description = $reflection->getProperty('description')->getValue($command);
+
+    expect($signature)
+        ->toContain('mapserver:install')
+        ->toContain('{--force');
+    expect((string) $description)->toContain('Install');
+});
+
+it('handle() returns Command::SUCCESS on the happy path', function () {
+    $exit = $this->artisan('mapserver:install')->run();
+
+    expect($exit)->toBe(0);
 });

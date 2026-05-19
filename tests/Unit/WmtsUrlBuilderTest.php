@@ -62,3 +62,45 @@ it('is immutable — original builder is unaffected', function () {
     expect($base->getTileTemplate())->toContain('/default/');
     expect($modified->getTileTemplate())->toContain('/custom/');
 });
+
+it('preserves explicit RESTful style and matrix overrides in the URL path', function () {
+    $url = WmtsUrlBuilder::make('https://tile.example.com/wmts')
+        ->layer('roads')
+        ->style('night')
+        ->tileMatrixSet('GoogleMapsCompatible')
+        ->getTileTemplate();
+
+    expect($url)->toBe(
+        'https://tile.example.com/wmts/roads/night/GoogleMapsCompatible/{z}/{x}/{y}.png',
+    );
+});
+
+it('KVP mode embeds the same style and matrix overrides', function () {
+    $url = WmtsUrlBuilder::make('https://tile.example.com/wmts')
+        ->layer('roads')
+        ->style('night')
+        ->tileMatrixSet('GoogleMapsCompatible')
+        ->getTileTemplate(restful: false);
+
+    expect($url)
+        ->toContain('LAYER=roads')
+        ->toContain('STYLE=night')
+        ->toContain('TILEMATRIXSET=GoogleMapsCompatible');
+});
+
+it('layer mutation does not affect the previous instance', function () {
+    $first = WmtsUrlBuilder::make('https://tile.example.com/wmts')->layer('a');
+    $second = $first->layer('b');
+
+    expect($first->getTileTemplate())->toContain('/a/')
+        ->and($second->getTileTemplate())->toContain('/b/')
+        ->and($first)->not->toBe($second);
+});
+
+it('tileMatrixSet mutation does not affect the previous instance', function () {
+    $first = WmtsUrlBuilder::make('https://tile.example.com/wmts')->layer('x');
+    $second = $first->tileMatrixSet('EPSG:4326');
+
+    expect($first->getTileTemplate())->toContain('/EPSG:3857/')
+        ->and($second->getTileTemplate())->toContain('/EPSG:4326/');
+});

@@ -40,3 +40,18 @@ it('converts to mapscript int and back', function (LayerType $type, int $expecte
 it('throws ValueError for unknown mapscript value', function () {
     LayerType::fromMapScript(99);
 })->throws(ValueError::class, 'Unknown MapScript layer type: 99');
+
+it('tryFrom returns null for unknown string values', function () {
+    expect(LayerType::tryFrom('mesh'))->toBeNull()
+        ->and(LayerType::tryFrom(''))->toBeNull();
+});
+
+it('every case has a non-empty string value', function (LayerType $type) {
+    expect($type->value)->not->toBe('');
+})->with(LayerType::cases());
+
+it('mapscript IDs are contiguous integers starting at 0', function () {
+    $ids = array_map(fn (LayerType $t) => $t->toMapScript(), LayerType::cases());
+
+    expect($ids)->toBe(range(0, count(LayerType::cases()) - 1));
+});

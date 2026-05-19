@@ -48,3 +48,35 @@ it('accepts valid WMS SERVICE parameter', function () {
     fn () => ! extension_loaded('mapscript'),
     'MapScript extension not loaded'
 );
+
+it('returns 400 when SERVICE parameter is invalid on wfs', function () {
+    $response = $this->get('/mapserver/wfs?SERVICE=WCS&REQUEST=GetCapabilities');
+
+    $response->assertStatus(400)
+        ->assertHeader('Content-Type', 'application/xml');
+});
+
+it('rejects lowercase invalid SERVICE values', function () {
+    $response = $this->get('/mapserver/wms?SERVICE=foo&REQUEST=GetCapabilities');
+
+    $response->assertStatus(400);
+});
+
+it('emits a ServiceExceptionReport body on 400', function () {
+    $response = $this->get('/mapserver/wms');
+
+    expect($response->getContent())
+        ->toContain('<?xml')
+        ->toContain('<ServiceExceptionReport>')
+        ->toContain('<ServiceException>');
+});
+
+it('accepts WFS SERVICE through the middleware', function () {
+    $response = $this->get('/mapserver/wfs?SERVICE=WFS&REQUEST=GetCapabilities');
+
+    // Middleware lets WFS through — downstream handler may still error without mapscript
+    expect($response->getStatusCode())->not->toBe(400);
+})->skip(
+    fn () => ! extension_loaded('mapscript'),
+    'MapScript extension not loaded'
+);

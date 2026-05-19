@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapRendererInterface;
+use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
+use OfflineAgency\LaravelMapserver\Services\LayerManager;
+use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
+use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
+use OfflineAgency\LaravelMapserver\Services\MapRenderer;
+use OfflineAgency\LaravelMapserver\Services\WfsHandler;
+use OfflineAgency\LaravelMapserver\Services\WmsHandler;
+
+it('MapFileLoaderInterface exposes the documented contract surface', function () {
+    $methods = collect((new ReflectionClass(MapFileLoaderInterface::class))->getMethods())
+        ->map(fn ($m) => $m->getName())
+        ->all();
+
+    expect($methods)->toContain('load', 'isLoaded', 'getMapFilePath');
+});
+
+it('LayerManagerInterface exposes the documented contract surface', function () {
+    $methods = collect((new ReflectionClass(LayerManagerInterface::class))->getMethods())
+        ->map(fn ($m) => $m->getName())
+        ->all();
+
+    expect($methods)->toContain(
+        'all', 'find', 'findOrFail',
+        'enable', 'disable', 'toggle',
+        'setFilter', 'setData', 'count',
+    );
+});
+
+it('MapRendererInterface exposes the documented contract surface', function () {
+    $methods = collect((new ReflectionClass(MapRendererInterface::class))->getMethods())
+        ->map(fn ($m) => $m->getName())
+        ->all();
+
+    expect($methods)->toContain(
+        'render', 'renderLayer', 'legend', 'scalebar', 'referenceMap',
+        'getExtent', 'setExtent', 'setSize', 'setProjection', 'setOutputFormat',
+    );
+});
+
+it('MapIntrospectorInterface exposes the documented contract surface', function () {
+    $methods = collect((new ReflectionClass(MapIntrospectorInterface::class))->getMethods())
+        ->map(fn ($m) => $m->getName())
+        ->all();
+
+    expect($methods)->toContain('info', 'metadata', 'outputFormats', 'classes');
+});
+
+it('OgcHandlerInterface exposes the documented contract surface', function () {
+    $methods = collect((new ReflectionClass(OgcHandlerInterface::class))->getMethods())
+        ->map(fn ($m) => $m->getName())
+        ->all();
+
+    expect($methods)->toContain('service', 'handleRequest');
+});
+
+it('LayerManager implements LayerManagerInterface', function () {
+    expect(is_a(LayerManager::class, LayerManagerInterface::class, true))->toBeTrue();
+});
+
+it('MapRenderer implements MapRendererInterface', function () {
+    expect(is_a(MapRenderer::class, MapRendererInterface::class, true))->toBeTrue();
+});
+
+it('MapFileLoader implements MapFileLoaderInterface', function () {
+    expect(is_a(MapFileLoader::class, MapFileLoaderInterface::class, true))->toBeTrue();
+});
+
+it('MapIntrospector implements MapIntrospectorInterface', function () {
+    expect(is_a(MapIntrospector::class, MapIntrospectorInterface::class, true))->toBeTrue();
+});
+
+it('WmsHandler and WfsHandler implement OgcHandlerInterface', function () {
+    expect(is_a(WmsHandler::class, OgcHandlerInterface::class, true))->toBeTrue()
+        ->and(is_a(WfsHandler::class, OgcHandlerInterface::class, true))->toBeTrue();
+});

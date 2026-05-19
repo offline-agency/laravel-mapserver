@@ -57,3 +57,79 @@ it('parses layers and bbox helpers', function () {
     expect($request->layerNames())->toBe(['roads', 'buildings'])
         ->and($request->bbox())->toBe([0.0, 0.0, 10.0, 10.0]);
 });
+
+it('authorizes any caller', function () {
+    expect((new RenderMapRequest)->authorize())->toBeTrue();
+});
+
+it('passes when no parameters are provided (all sometimes)', function () {
+    $validator = Validator::make([], (new RenderMapRequest)->rules());
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('rejects a width below the minimum', function () {
+    $validator = Validator::make(
+        ['width' => 0],
+        (new RenderMapRequest)->rules(),
+    );
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->has('width'))->toBeTrue();
+});
+
+it('rejects a height above the maximum', function () {
+    $validator = Validator::make(
+        ['height' => 4097],
+        (new RenderMapRequest)->rules(),
+    );
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->has('height'))->toBeTrue();
+});
+
+it('accepts a bbox with floating point coordinates', function () {
+    $validator = Validator::make(
+        ['bbox' => '-12.5,-7.25,180.0,90.999'],
+        (new RenderMapRequest)->rules(),
+    );
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('rejects an SRS without an EPSG: prefix', function () {
+    $validator = Validator::make(
+        ['srs' => '4326'],
+        (new RenderMapRequest)->rules(),
+    );
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->has('srs'))->toBeTrue();
+});
+
+it('returns null bbox helper when no bbox is supplied', function () {
+    $request = RenderMapRequest::create('/render', 'GET');
+
+    expect($request->bbox())->toBeNull();
+});
+
+it('returns an empty layer list when no layers param is supplied', function () {
+    $request = RenderMapRequest::create('/render', 'GET');
+
+    expect($request->layerNames())->toBe([]);
+});
+
+it('discards empty segments when parsing layers', function () {
+    $request = RenderMapRequest::create('/render', 'GET', ['layers' => 'roads,,, buildings, ']);
+
+    expect($request->layerNames())->toBe(['roads', 'buildings']);
+});
+
+it('accepts all supported formats', function (string $format) {
+    $validator = Validator::make(
+        ['format' => $format],
+        (new RenderMapRequest)->rules(),
+    );
+
+    expect($validator->passes())->toBeTrue();
+})->with(['png', 'jpeg', 'svg', 'geotiff']);

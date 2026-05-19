@@ -74,3 +74,60 @@ it('allows equal min and max values', function () {
     expect($bbox->width())->toBe(0.0)
         ->and($bbox->height())->toBe(0.0);
 });
+
+it('a box contains itself', function () {
+    $bbox = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+
+    expect($bbox->contains($bbox))->toBeTrue();
+});
+
+it('a box intersects itself', function () {
+    $bbox = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+
+    expect($bbox->intersects($bbox))->toBeTrue();
+});
+
+it('treats touching boxes as intersecting', function () {
+    $a = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+    $b = new BoundingBox(10.0, 10.0, 20.0, 20.0);
+
+    expect($a->intersects($b))->toBeTrue();
+});
+
+it('treats fully-disjoint boxes as non-intersecting in both axes', function () {
+    $a = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+    $right = new BoundingBox(20.0, 0.0, 30.0, 10.0);
+    $above = new BoundingBox(0.0, 20.0, 10.0, 30.0);
+
+    expect($a->intersects($right))->toBeFalse()
+        ->and($a->intersects($above))->toBeFalse();
+});
+
+it('does not contain a box that extends past any edge', function () {
+    $outer = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+
+    $beyondRight = new BoundingBox(5.0, 0.0, 11.0, 10.0);
+    $beyondTop = new BoundingBox(0.0, 5.0, 10.0, 11.0);
+    $beyondLeft = new BoundingBox(-1.0, 0.0, 10.0, 10.0);
+    $beyondBottom = new BoundingBox(0.0, -1.0, 10.0, 10.0);
+
+    expect($outer->contains($beyondRight))->toBeFalse()
+        ->and($outer->contains($beyondTop))->toBeFalse()
+        ->and($outer->contains($beyondLeft))->toBeFalse()
+        ->and($outer->contains($beyondBottom))->toBeFalse();
+});
+
+it('preserves the original box when applying padding (immutable)', function () {
+    $bbox = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+    $padded = $bbox->withPadding(5.0);
+
+    expect($bbox->toArray())->toBe([0.0, 0.0, 10.0, 10.0])
+        ->and($padded)->not->toBe($bbox);
+});
+
+it('accepts negative padding to shrink the box', function () {
+    $bbox = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+    $shrunk = $bbox->withPadding(-1.0);
+
+    expect($shrunk->toArray())->toBe([1.0, 1.0, 9.0, 9.0]);
+});

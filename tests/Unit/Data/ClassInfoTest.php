@@ -50,3 +50,27 @@ it('converts to array', function () {
         ->and($array['minScaleDenom'])->toBe(500.0)
         ->and($array['maxScaleDenom'])->toBeNull();
 });
+
+it('serialises a fully-null record', function () {
+    $array = (new ClassInfo(name: 'minimal', index: 7))->toArray();
+
+    expect($array)->toBe([
+        'name' => 'minimal',
+        'index' => 7,
+        'expression' => null,
+        'minScaleDenom' => null,
+        'maxScaleDenom' => null,
+    ]);
+});
+
+it('preserves zero scale denominators in the array shape', function () {
+    $array = (new ClassInfo(
+        name: 'edge',
+        index: 0,
+        minScaleDenom: 0.0,
+        maxScaleDenom: 0.0,
+    ))->toArray();
+
+    expect($array['minScaleDenom'])->toBe(0.0)
+        ->and($array['maxScaleDenom'])->toBe(0.0);
+});

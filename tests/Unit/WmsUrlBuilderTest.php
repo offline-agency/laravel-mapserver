@@ -137,3 +137,95 @@ it('GetLegendGraphic respects configured version', function () {
 
     expect($url)->toContain('VERSION=1.1.1');
 });
+
+it('renders TRANSPARENT=FALSE when transparency is disabled', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->layers(['layer1'])
+        ->transparent(false)
+        ->getMap();
+
+    expect($url)->toContain('TRANSPARENT=FALSE')
+        ->not->toContain('TRANSPARENT=TRUE');
+});
+
+it('produces an empty LAYERS= parameter when no layers are set', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')->getMap();
+
+    expect($url)->toMatch('/LAYERS=(&|$)/');
+});
+
+it('legacy format ID 4 resolves to GIF', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->layers(['layer1'])
+        ->formatFromLegacyId(4)
+        ->getMap();
+
+    expect($url)->toContain('FORMAT=image%2Fgif');
+});
+
+it('legacy format ID 2 resolves to PNG8', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->layers(['layer1'])
+        ->formatFromLegacyId(2)
+        ->getMap();
+
+    expect($url)->toContain('FORMAT=image%2Fpng8');
+});
+
+it('unknown legacy version IDs fall back to 1.3.0', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->versionFromLegacyId(99)
+        ->layers(['layer1'])
+        ->getMap();
+
+    expect($url)->toContain('VERSION=1.3.0');
+});
+
+it('unknown legacy format IDs fall back to PNG', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->layers(['x'])
+        ->formatFromLegacyId(99)
+        ->getMap();
+
+    expect($url)->toContain('FORMAT=image%2Fpng');
+});
+
+it('GetLegendGraphic carries the LAYER and FORMAT parameters', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->formatFromLegacyId(3)
+        ->getLegendGraphic('roads');
+
+    expect($url)
+        ->toContain('REQUEST=GetLegendGraphic')
+        ->toContain('LAYER=roads')
+        ->toContain('FORMAT=image%2Fjpeg');
+});
+
+it('immutable chain preserves base when changing layers', function () {
+    $base = WmsUrlBuilder::make('https://map.example.com/wms')->layers(['a']);
+    $modified = $base->layers(['b', 'c']);
+
+    expect($base->getMap())->toContain('LAYERS=a')
+        ->not->toContain('LAYERS=b%2Cc');
+    expect($modified->getMap())->toContain('LAYERS=b%2Cc');
+});
+
+it('immutable chain preserves base when changing size', function () {
+    $base = WmsUrlBuilder::make('https://map.example.com/wms')->layers(['x'])->size(256, 256);
+    $modified = $base->size(1024, 768);
+
+    expect($base->getMap())->toContain('WIDTH=256')->toContain('HEIGHT=256');
+    expect($modified->getMap())->toContain('WIDTH=1024')->toContain('HEIGHT=768');
+});
+
+it('includes both SLD_BODY and CQL_FILTER when set together', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->layers(['x'])
+        ->filter("name = 'foo'")
+        ->sld('<StyledLayerDescriptor/>')
+        ->getMap();
+
+    expect($url)
+        ->toContain('CQL_FILTER=')
+        ->toContain('SLD_BODY=');
+});

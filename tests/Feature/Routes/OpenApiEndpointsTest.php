@@ -64,4 +64,48 @@ describe('with openapi enabled', function () {
             ->toContain('swagger-ui')
             ->toContain('SwaggerUIBundle');
     });
+
+    it('reports an info block with title and version', function () {
+        $info = $this->get('/mapserver/api-docs')->json('info');
+
+        expect($info)->toHaveKey('title')
+            ->and($info)->toHaveKey('version')
+            ->and((string) $info['title'])->not->toBe('')
+            ->and((string) $info['version'])->not->toBe('');
+    });
+
+    it('uses pretty-printed JSON for the spec response', function () {
+        $body = (string) $this->get('/mapserver/api-docs')->getContent();
+
+        // Pretty-printed output contains line breaks between top-level keys.
+        expect($body)->toContain("\n");
+    });
+
+    it('exposes a non-empty list of paths', function () {
+        $paths = $this->get('/mapserver/api-docs')->json('paths');
+
+        expect($paths)->toBeArray()
+            ->and(count($paths))->toBeGreaterThanOrEqual(4);
+    });
+
+    it('returns JSON content with unescaped slashes', function () {
+        $body = (string) $this->get('/mapserver/api-docs')->getContent();
+
+        expect($body)->toContain('/wms')
+            ->not->toContain('\\/wms');
+    });
+
+    it('keeps swagger ui bundled assets pinned to a known major version', function () {
+        $html = (string) $this->get('/mapserver/api-docs/ui')->getContent();
+
+        expect($html)
+            ->toContain('swagger-ui-dist@5')
+            ->toContain('SwaggerUIStandalonePreset');
+    });
+
+    it('embeds the spec URL via the named route into the UI', function () {
+        $html = (string) $this->get('/mapserver/api-docs/ui')->getContent();
+
+        expect($html)->toContain('/mapserver/api-docs');
+    });
 });

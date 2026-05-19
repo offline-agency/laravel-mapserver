@@ -45,3 +45,21 @@ it('returns correct file extension', function (OutputFormatType $format, string 
     [OutputFormatType::KML, 'kml'],
     [OutputFormatType::MVT, 'mvt'],
 ]);
+
+it('PNG8 reports png as its extension', function () {
+    expect(OutputFormatType::PNG8->extension())->toBe('png');
+});
+
+it('tryFrom returns null for unsupported format strings', function () {
+    expect(OutputFormatType::tryFrom('bmp'))->toBeNull()
+        ->and(OutputFormatType::tryFrom(''))->toBeNull();
+});
+
+it('every case has a non-empty mime type and extension', function (OutputFormatType $format) {
+    expect($format->mimeType())->not->toBe('')
+        ->and($format->extension())->not->toBe('');
+})->with(OutputFormatType::cases());
+
+it('PNG and PNG8 share the same mime type', function () {
+    expect(OutputFormatType::PNG->mimeType())->toBe(OutputFormatType::PNG8->mimeType());
+});

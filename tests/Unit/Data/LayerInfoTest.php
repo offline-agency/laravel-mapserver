@@ -50,3 +50,58 @@ it('can be constructed with all fields', function () {
         ->and($layer->extent)->toBe($bbox)
         ->and($layer->projection)->toBe($proj);
 });
+
+it('serialises to a fully shaped array', function () {
+    $bbox = new BoundingBox(0.0, 0.0, 10.0, 10.0);
+    $proj = new Projection('EPSG:3857');
+
+    $layer = new LayerInfo(
+        name: 'rivers',
+        type: LayerType::Line,
+        status: Status::On,
+        index: 5,
+        connectionType: ConnectionType::OGR,
+        connection: '/data/rivers.shp',
+        data: 'rivers',
+        extent: $bbox,
+        projection: $proj,
+        opacity: 80,
+        minScaleDenom: 1.5,
+        maxScaleDenom: 1000.0,
+        numClasses: 2,
+        metadata: ['wms_title' => 'Rivers'],
+    );
+
+    expect($layer->toArray())->toBe([
+        'name' => 'rivers',
+        'type' => 'line',
+        'status' => 'on',
+        'index' => 5,
+        'connectionType' => 'ogr',
+        'connection' => '/data/rivers.shp',
+        'data' => 'rivers',
+        'extent' => [0.0, 0.0, 10.0, 10.0],
+        'projection' => 'EPSG:3857',
+        'opacity' => 80,
+        'minScaleDenom' => 1.5,
+        'maxScaleDenom' => 1000.0,
+        'numClasses' => 2,
+        'metadata' => ['wms_title' => 'Rivers'],
+    ]);
+});
+
+it('serialises nullable fields as null when omitted', function () {
+    $array = (new LayerInfo(
+        name: 'empty',
+        type: LayerType::Point,
+        status: Status::Off,
+        index: 0,
+    ))->toArray();
+
+    expect($array['extent'])->toBeNull()
+        ->and($array['projection'])->toBeNull()
+        ->and($array['connectionType'])->toBeNull()
+        ->and($array['opacity'])->toBeNull()
+        ->and($array['numClasses'])->toBe(0)
+        ->and($array['metadata'])->toBe([]);
+});

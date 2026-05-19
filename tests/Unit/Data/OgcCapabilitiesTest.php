@@ -21,3 +21,23 @@ it('builds an XML response', function () {
         ->and($response->headers->get('Content-Type'))->toBe('application/xml')
         ->and((string) $response->getContent())->toBe('<Capabilities/>');
 });
+
+it('preserves an empty XML body', function () {
+    $response = (new OgcCapabilities(OgcService::Wms, '1.3.0', ''))->toResponse();
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and((string) $response->getContent())->toBe('');
+});
+
+it('preserves a multi-kilobyte XML payload verbatim', function () {
+    $payload = '<root>'.str_repeat('<node attr="x"/>', 1000).'</root>';
+    $caps = new OgcCapabilities(OgcService::Wms, '1.3.0', $payload);
+
+    expect((string) $caps->toResponse()->getContent())->toBe($payload);
+});
+
+it('round-trips both supported services', function (OgcService $service) {
+    $caps = new OgcCapabilities($service, '1.0', '<x/>');
+
+    expect($caps->service)->toBe($service);
+})->with([OgcService::Wms, OgcService::Wfs]);

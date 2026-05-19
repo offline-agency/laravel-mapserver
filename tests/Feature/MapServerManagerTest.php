@@ -11,19 +11,25 @@ it('can be instantiated', function () {
     $manager = app(MapServerManager::class);
 
     expect($manager)->toBeInstanceOf(MapServerManager::class);
-})->skip(
-    fn () => ! extension_loaded('mapscript'),
-    'MapScript extension not loaded'
-);
+});
 
 it('returns the default connection name', function () {
     $manager = app(MapServerManager::class);
 
     expect($manager->getDefaultConnection())->toBe('main');
-})->skip(
-    fn () => ! extension_loaded('mapscript'),
-    'MapScript extension not loaded'
-);
+});
+
+it('falls back to "main" when no default is configured', function () {
+    config()->set('mapserver.default', null);
+
+    expect(app(MapServerManager::class)->getDefaultConnection())->toBe('main');
+});
+
+it('respects an explicitly configured default connection name', function () {
+    config()->set('mapserver.default', 'cadastre');
+
+    expect(app(MapServerManager::class)->getDefaultConnection())->toBe('cadastre');
+});
 
 it('resolves renderer from manager', function () {
     config()->set('mapserver.maps.main.mapfile', __DIR__.'/../Fixtures/test.map');
@@ -74,16 +80,10 @@ it('is registered as singleton', function () {
     $second = app(MapServerManager::class);
 
     expect($first)->toBe($second);
-})->skip(
-    fn () => ! extension_loaded('mapscript'),
-    'MapScript extension not loaded'
-);
+});
 
 it('is aliased as mapserver', function () {
     $manager = app('mapserver');
 
     expect($manager)->toBeInstanceOf(MapServerManager::class);
-})->skip(
-    fn () => ! extension_loaded('mapscript'),
-    'MapScript extension not loaded'
-);
+});

@@ -37,3 +37,25 @@ it('can be created from type without image mode', function () {
         ->and($format->extension)->toBe('svg')
         ->and($format->imageMode)->toBeNull();
 });
+
+it('inherits mime type and extension from the underlying OutputFormatType', function (OutputFormatType $type, string $mime, string $extension) {
+    $format = OutputFormat::fromType($type);
+
+    expect($format->mimeType)->toBe($mime)
+        ->and($format->extension)->toBe($extension);
+})->with([
+    [OutputFormatType::PNG, 'image/png', 'png'],
+    [OutputFormatType::PNG8, 'image/png', 'png'],
+    [OutputFormatType::JPEG, 'image/jpeg', 'jpg'],
+    [OutputFormatType::GIF, 'image/gif', 'gif'],
+    [OutputFormatType::SVG, 'image/svg+xml', 'svg'],
+    [OutputFormatType::PDF, 'application/pdf', 'pdf'],
+    [OutputFormatType::KML, 'application/vnd.google-earth.kml+xml', 'kml'],
+    [OutputFormatType::MVT, 'application/vnd.mapbox-vector-tile', 'mvt'],
+]);
+
+it('preserves a custom image mode through fromType', function () {
+    $format = OutputFormat::fromType(OutputFormatType::PNG, ImageMode::Byte);
+
+    expect($format->imageMode)->toBe(ImageMode::Byte);
+});

@@ -29,3 +29,12 @@ it('resolves from legacy integer ID', function (int $id, WmsImageFormat $expecte
 it('defaults to PNG for unknown legacy IDs', function (int $id) {
     expect(WmsImageFormat::fromLegacyId($id))->toBe(WmsImageFormat::Png);
 })->with([0, 5, 99, -1]);
+
+it('every case has an image/* mime-type value', function (WmsImageFormat $format) {
+    expect($format->value)->toStartWith('image/');
+})->with(WmsImageFormat::cases());
+
+it('tryFrom returns null for unsupported format strings', function () {
+    expect(WmsImageFormat::tryFrom('image/bmp'))->toBeNull()
+        ->and(WmsImageFormat::tryFrom('text/html'))->toBeNull();
+});

@@ -23,3 +23,28 @@ it('builds unsupportedService messages', function () {
 
     expect($e->getMessage())->toContain('WCS');
 });
+
+it('embeds the parameter name and reason in the message', function () {
+    $e = OgcRequestException::invalidParameter('VERSION', 'must be 1.3.0');
+
+    expect($e->getMessage())
+        ->toContain("'VERSION'")
+        ->toContain('must be 1.3.0');
+});
+
+it('is throwable as a runtime exception', function () {
+    expect(fn () => throw OgcRequestException::invalidParameter('LAYERS', 'empty'))
+        ->toThrow(RuntimeException::class);
+});
+
+it('reports each parameter independently for invalidParameter', function (string $param, string $reason) {
+    $e = OgcRequestException::invalidParameter($param, $reason);
+
+    expect($e->getMessage())->toContain($param)->toContain($reason);
+})->with([
+    ['SERVICE', 'missing'],
+    ['REQUEST', 'unknown'],
+    ['VERSION', 'unsupported'],
+    ['BBOX', 'malformed'],
+    ['SRS', 'invalid EPSG'],
+]);

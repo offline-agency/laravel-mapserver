@@ -60,3 +60,62 @@ it('converts to http response', function () {
         ->and($response->getContent())->toBe('image-data')
         ->and($response->headers->get('Content-Type'))->toBe('image/jpeg');
 });
+
+it('includes a Content-Length header matching the byte length', function () {
+    $bytes = str_repeat("\x89PNG\r\n\x1a\n", 4);
+    $image = new MapImage(
+        bytes: $bytes,
+        format: OutputFormatType::PNG,
+        width: 1,
+        height: 1,
+        mimeType: 'image/png',
+    );
+
+    expect($image->toResponse()->headers->get('Content-Length'))
+        ->toBe((string) strlen($bytes));
+});
+
+it('encodes binary bytes safely in toBase64', function () {
+    $bytes = "\x00\xFF\x10\x20\x80";
+    $image = new MapImage(
+        bytes: $bytes,
+        format: OutputFormatType::PNG,
+        width: 1,
+        height: 1,
+        mimeType: 'image/png',
+    );
+
+    expect($image->toBase64())->toBe(base64_encode($bytes))
+        ->and(base64_decode($image->toBase64(), true))->toBe($bytes);
+});
+
+it('builds a data URI prefixed with the correct mime type', function (OutputFormatType $format, string $mime) {
+    $image = new MapImage(
+        bytes: 'x',
+        format: $format,
+        width: 1,
+        height: 1,
+        mimeType: $mime,
+    );
+
+    expect($image->toDataUri())->toStartWith("data:{$mime};base64,");
+})->with([
+    [OutputFormatType::PNG, 'image/png'],
+    [OutputFormatType::JPEG, 'image/jpeg'],
+    [OutputFormatType::SVG, 'image/svg+xml'],
+    [OutputFormatType::PDF, 'application/pdf'],
+]);
+
+it('handles empty byte payloads gracefully', function () {
+    $image = new MapImage(
+        bytes: '',
+        format: OutputFormatType::PNG,
+        width: 0,
+        height: 0,
+        mimeType: 'image/png',
+    );
+
+    expect($image->toBase64())->toBe('')
+        ->and($image->toDataUri())->toBe('data:image/png;base64,')
+        ->and($image->toResponse()->headers->get('Content-Length'))->toBe('0');
+});

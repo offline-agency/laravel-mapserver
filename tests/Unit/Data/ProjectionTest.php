@@ -47,3 +47,27 @@ it('throws for empty definition', function () {
 it('throws for invalid definition format', function () {
     new Projection('invalid-projection');
 })->throws(InvalidProjectionException::class);
+
+it('accepts the +init= prefix', function () {
+    $proj = new Projection('+init=epsg:3857');
+
+    expect($proj->definition)->toBe('+init=epsg:3857')
+        ->and($proj->toMapScriptString())->toBe('+init=epsg:3857');
+});
+
+it('detects EPSG:4326-family codes as geographic', function (string $def) {
+    expect((new Projection($def))->isGeographic())->toBeTrue();
+})->with(['EPSG:4326', 'EPSG:4301', 'EPSG:4399']);
+
+it('rejects definitions with whitespace-only prefix mismatch', function () {
+    new Projection(' EPSG:4326');
+})->throws(InvalidProjectionException::class);
+
+it('rejects lowercase epsg prefix', function () {
+    new Projection('epsg:4326');
+})->throws(InvalidProjectionException::class);
+
+it('extracts the EPSG numeric code in the mapscript init string', function () {
+    expect((new Projection('EPSG:3857'))->toMapScriptString())->toBe('init=epsg:3857')
+        ->and((new Projection('EPSG:25832'))->toMapScriptString())->toBe('init=epsg:25832');
+});

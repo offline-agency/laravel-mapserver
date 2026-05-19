@@ -36,6 +36,33 @@ it('handles POST request with body content', function () {
     'MapScript extension not loaded'
 );
 
+it('is a final class with a fromHttpRequest method', function () {
+    $reflection = new ReflectionClass(OgcRequestFactory::class);
+
+    expect($reflection->isFinal())->toBeTrue()
+        ->and($reflection->hasMethod('fromHttpRequest'))->toBeTrue();
+
+    $method = $reflection->getMethod('fromHttpRequest');
+    expect($method->isPublic())->toBeTrue()
+        ->and($method->getParameters())->toHaveCount(1)
+        ->and((string) $method->getParameters()[0]->getType())->toBe(Request::class);
+});
+
+it('marks fromHttpRequest as NoDiscard', function () {
+    $method = (new ReflectionClass(OgcRequestFactory::class))->getMethod('fromHttpRequest');
+
+    $hasNoDiscard = false;
+    foreach ($method->getAttributes() as $attr) {
+        if ($attr->getName() === 'NoDiscard') {
+            $hasNoDiscard = true;
+
+            break;
+        }
+    }
+
+    expect($hasNoDiscard)->toBeTrue();
+});
+
 it('skips non-string query parameters', function () {
     $request = Request::create('/wms', 'GET', [
         'SERVICE' => 'WMS',
