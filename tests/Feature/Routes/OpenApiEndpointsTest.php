@@ -108,4 +108,35 @@ describe('with openapi enabled', function () {
 
         expect($html)->toContain('/mapserver/api-docs');
     });
+
+    it('spec response paths include WMS, WFS, map and legend endpoints', function () {
+        $paths = $this->get('/mapserver/api-docs')->json('paths');
+
+        expect(array_keys($paths))
+            ->toContain('/wms')
+            ->toContain('/wfs')
+            ->toContain('/map')
+            ->toContain('/legend');
+    });
+
+    it('each WMS/WFS path declares GET as a supported operation', function () {
+        $paths = $this->get('/mapserver/api-docs')->json('paths');
+
+        expect($paths['/wms'])->toHaveKey('get')
+            ->and($paths['/wfs'])->toHaveKey('get');
+    });
+
+    it('spec response includes a non-empty info.description', function () {
+        $info = $this->get('/mapserver/api-docs')->json('info');
+
+        expect((string) ($info['description'] ?? ''))->not->toBe('');
+    });
+
+    it('UI HTML references the openapi spec endpoint by name', function () {
+        $html = (string) $this->get('/mapserver/api-docs/ui')->getContent();
+
+        expect($html)
+            ->toContain('url:')
+            ->toContain('/mapserver/api-docs');
+    });
 });

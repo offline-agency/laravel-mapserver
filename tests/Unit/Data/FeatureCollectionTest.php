@@ -105,3 +105,40 @@ it('reports totalCount distinct from the number of returned features', function 
     expect($fc->toGeoJson()['totalFeatures'])->toBe(1234)
         ->and($fc->toGeoJson()['features'])->toHaveCount(1);
 });
+
+it('defaults totalCount to 0 when not provided', function () {
+    $fc = new FeatureCollection(features: []);
+
+    expect($fc->totalCount)->toBe(0)
+        ->and($fc->toGeoJson()['totalFeatures'])->toBe(0);
+});
+
+it('toGeoJson always returns "FeatureCollection" as type', function () {
+    $fc = new FeatureCollection(features: [], totalCount: 0);
+
+    expect($fc->toGeoJson()['type'])->toBe('FeatureCollection');
+});
+
+it('CRS name reflects the projection definition verbatim', function () {
+    $fc = new FeatureCollection(
+        features: [],
+        projection: new Projection('+proj=merc +datum=WGS84'),
+    );
+
+    expect($fc->toGeoJson()['crs']['properties']['name'])->toBe('+proj=merc +datum=WGS84');
+});
+
+it('bbox is a 4-tuple of floats', function () {
+    $fc = new FeatureCollection(
+        features: [],
+        extent: new BoundingBox(1.0, 2.0, 3.0, 4.0),
+    );
+
+    expect($fc->toGeoJson()['bbox'])->toBe([1.0, 2.0, 3.0, 4.0]);
+});
+
+it('JSON response defaults to 200 status', function () {
+    $fc = new FeatureCollection(features: [], totalCount: 0);
+
+    expect($fc->toResponse()->getStatusCode())->toBe(200);
+});

@@ -80,3 +80,21 @@ it('accepts WFS SERVICE through the middleware', function () {
     fn () => ! extension_loaded('mapscript'),
     'MapScript extension not loaded'
 );
+
+it('400 response body uses application/xml content type', function () {
+    $response = $this->get('/mapserver/wms');
+
+    $response->assertHeader('Content-Type', 'application/xml');
+});
+
+it('the WMS endpoint accepts POST when middleware validates SERVICE', function () {
+    $response = $this->post('/mapserver/wms?SERVICE=WMS&REQUEST=GetCapabilities');
+
+    expect($response->getStatusCode())->not->toBe(400);
+})->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
+
+it('rejects whitespace-only SERVICE value with a 400', function () {
+    $response = $this->get('/mapserver/wms?SERVICE=%20');
+
+    $response->assertStatus(400);
+});

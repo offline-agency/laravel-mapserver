@@ -97,3 +97,38 @@ it('OpenAPI YAML declares servers and paths sections', function () {
         ->toContain('/wms')
         ->toContain('/wfs');
 });
+
+it('ships a phpstan.neon config', function () {
+    expect(file_exists(__DIR__.'/../../phpstan.neon'))->toBeTrue();
+});
+
+it('ships a pint.json config', function () {
+    expect(file_exists(__DIR__.'/../../pint.json') || file_exists(__DIR__.'/../../.pint.json'))->toBeTrue();
+});
+
+it('ships a phpunit.xml config', function () {
+    expect(file_exists(__DIR__.'/../../phpunit.xml')
+        || file_exists(__DIR__.'/../../phpunit.xml.dist'))->toBeTrue();
+});
+
+it('ships a CHANGELOG.md', function () {
+    expect(file_exists(__DIR__.'/../../CHANGELOG.md'))->toBeTrue();
+});
+
+it('ships a LICENSE file', function () {
+    expect(
+        file_exists(__DIR__.'/../../LICENSE')
+        || file_exists(__DIR__.'/../../LICENSE.md')
+        || file_exists(__DIR__.'/../../LICENSE.txt')
+    )->toBeTrue();
+});
+
+it('ships a README.md', function () {
+    expect(file_exists(__DIR__.'/../../README.md'))->toBeTrue();
+});
+
+it('the README references the package name', function () {
+    $readme = (string) file_get_contents(__DIR__.'/../../README.md');
+
+    expect($readme)->toContain('laravel-mapserver');
+});

@@ -123,3 +123,39 @@ it('displays all four endpoint URIs as a complete set', function () {
         $response->assertSee($uri);
     }
 });
+
+it('renders separate GET and POST method badges for WMS and WFS', function () {
+    $response = $this->get('/mapserver');
+
+    // The view splits "GET / POST" into two badges, so both labels appear independently.
+    $response->assertSee('>GET<', false)
+        ->assertSee('>POST<', false);
+});
+
+it('renders a non-empty HTML body', function () {
+    $response = $this->get('/mapserver');
+
+    expect((string) $response->getContent())->not->toBe('')
+        ->toContain('<!DOCTYPE html');
+});
+
+it('shows the PHP version constant', function () {
+    $this->get('/mapserver')->assertSee(PHP_VERSION);
+});
+
+it('reflects multiple custom prefixes in endpoint URIs', function () {
+    config(['mapserver.ogc.prefix' => 'maps/v2']);
+
+    Route::prefix('maps/v2')
+        ->group(function () {
+            Route::get('/', [MapServerController::class, 'welcome'])
+                ->name('mapserver.welcome.v2');
+        });
+
+    $this->get('/maps/v2')
+        ->assertStatus(200)
+        ->assertSee('/maps/v2/wms')
+        ->assertSee('/maps/v2/wfs')
+        ->assertSee('/maps/v2/map')
+        ->assertSee('/maps/v2/legend');
+});

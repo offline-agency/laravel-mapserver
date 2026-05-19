@@ -133,3 +133,44 @@ it('accepts all supported formats', function (string $format) {
 
     expect($validator->passes())->toBeTrue();
 })->with(['png', 'jpeg', 'svg', 'geotiff']);
+
+it('accepts the minimum width/height of 1', function () {
+    $validator = Validator::make(['width' => 1, 'height' => 1], (new RenderMapRequest)->rules());
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('accepts the maximum width/height of 4096', function () {
+    $validator = Validator::make(['width' => 4096, 'height' => 4096], (new RenderMapRequest)->rules());
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('accepts EPSG codes from any namespace (case-insensitive)', function (string $srs) {
+    $validator = Validator::make(['srs' => $srs], (new RenderMapRequest)->rules());
+
+    expect($validator->passes())->toBeTrue();
+})->with(['EPSG:4326', 'epsg:3857', 'Epsg:25832']);
+
+it('rules() returns the documented field set', function () {
+    expect(array_keys((new RenderMapRequest)->rules()))
+        ->toBe(['width', 'height', 'bbox', 'format', 'srs', 'layers']);
+});
+
+it('layerNames() trims whitespace from each segment', function () {
+    $request = RenderMapRequest::create('/render', 'GET', ['layers' => '  a  ,  b  ,  c  ']);
+
+    expect($request->layerNames())->toBe(['a', 'b', 'c']);
+});
+
+it('bbox() returns null when no bbox is supplied even with other params', function () {
+    $request = RenderMapRequest::create('/render', 'GET', ['layers' => 'roads']);
+
+    expect($request->bbox())->toBeNull();
+});
+
+it('bbox() handles negative coordinates correctly', function () {
+    $request = RenderMapRequest::create('/render', 'GET', ['bbox' => '-180,-90,180,90']);
+
+    expect($request->bbox())->toBe([-180.0, -90.0, 180.0, 90.0]);
+});

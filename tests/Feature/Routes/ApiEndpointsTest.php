@@ -194,4 +194,86 @@ describe('with api enabled', function () {
         fn () => extension_loaded('mapscript'),
         'mapscript loaded — failure path not exercised'
     );
+
+    it('returns 422 when status is empty on layer update', function () {
+        $response = $this->patchJson('/mapserver/api/maps/main/layers/roads', [
+            'status' => '',
+        ]);
+
+        $response->assertStatus(422);
+    });
+
+    it('accepts status=on without validation errors', function () {
+        // We expect 500 because mapscript isn't loaded, but the request validation must pass first.
+        $response = $this->patchJson('/mapserver/api/maps/main/layers/roads', [
+            'status' => 'on',
+        ]);
+
+        expect($response->getStatusCode())->not->toBe(422);
+    });
+
+    it('accepts status=off without validation errors', function () {
+        $response = $this->patchJson('/mapserver/api/maps/main/layers/roads', [
+            'status' => 'off',
+        ]);
+
+        expect($response->getStatusCode())->not->toBe(422);
+    });
+
+    it('rejects status=true (boolean) on layer update', function () {
+        $response = $this->patchJson('/mapserver/api/maps/main/layers/roads', [
+            'status' => true,
+        ]);
+
+        $response->assertStatus(422);
+    });
+
+    it('the maps listing exposes a "data" array under the JSON root', function () {
+        config(['mapserver.maps' => ['main' => ['mapfile' => '/a.map']]]);
+
+        $response = $this->getJson('/mapserver/api/maps');
+
+        $response->assertJsonStructure(['data' => [['name', 'mapfile']]]);
+    });
+
+    it('the maps listing preserves config order', function () {
+        config(['mapserver.maps' => [
+            'zebra' => ['mapfile' => '/z'],
+            'apple' => ['mapfile' => '/a'],
+            'mango' => ['mapfile' => '/m'],
+        ]]);
+
+        $names = collect($this->getJson('/mapserver/api/maps')->json('data'))
+            ->pluck('name')
+            ->all();
+
+        expect($names)->toBe(['zebra', 'apple', 'mango']);
+    });
+
+    it('the maps listing returns 200 with empty data array when config is missing', function () {
+        config(['mapserver.maps' => null]);
+
+        $response = $this->getJson('/mapserver/api/maps');
+
+        $response->assertStatus(200)->assertExactJson(['data' => []]);
+    });
+
+    it('the maps listing tolerates non-array entries gracefully', function () {
+        config(['mapserver.maps' => [
+            'good' => ['mapfile' => '/g.map'],
+            'broken' => 42,
+        ]]);
+
+        $response = $this->getJson('/mapserver/api/maps');
+
+        $response->assertStatus(200);
+        expect($response->json('data'))->toHaveCount(2);
+    });
+
+    it('returns 500 with a JSON message field on legend failure', function () {
+        $response = $this->getJson('/mapserver/api/maps/main/legend');
+
+        expect($response->getStatusCode())->toBe(500)
+            ->and($response->json('message'))->toBeString();
+    })->skip(fn () => extension_loaded('mapscript'), 'mapscript loaded — failure path not exercised');
 });
