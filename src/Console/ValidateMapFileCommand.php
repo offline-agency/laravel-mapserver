@@ -10,6 +10,8 @@ use OfflineAgency\LaravelMapserver\Exceptions\MapFileInvalidException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileNotFoundException;
 use OfflineAgency\LaravelMapserver\MapServerManager;
 
+use function Termwind\render;
+
 final class ValidateMapFileCommand extends Command
 {
     protected $signature = 'mapserver:validate {connection? : The map connection to validate}';
@@ -22,43 +24,46 @@ final class ValidateMapFileCommand extends Command
             ? $this->argument('connection')
             : $manager->getDefaultConnection();
 
-        $this->info("Validating connection: {$connection}");
+        render("<div class='px-1 my-1 bg-blue-500 text-white font-bold'>Validating connection '{$connection}'</div>");
 
         try {
             $loader = $manager->loader($connection);
-        } catch (ExtensionNotLoadedException $e) {
-            $this->error($e->getMessage());
-
-            return self::FAILURE;
-        } catch (MapFileNotFoundException $e) {
-            $this->error($e->getMessage());
-
-            return self::FAILURE;
-        } catch (MapFileInvalidException $e) {
-            $this->error($e->getMessage());
+        } catch (ExtensionNotLoadedException|MapFileNotFoundException|MapFileInvalidException $e) {
+            $this->renderError($e->getMessage());
 
             return self::FAILURE;
         }
 
         if (! $loader->isLoaded()) {
-            $this->warn('No mapfile configured for this connection.');
+            render("<div class='px-1 my-1 bg-yellow-500 text-black'>No mapfile configured for this connection.</div>");
 
             return self::FAILURE;
         }
 
-        $this->info('Mapfile loaded successfully: '.$loader->getMapFilePath());
-
+        $path = (string) $loader->getMapFilePath();
         $layers = $manager->layers($connection);
-        $this->info("Layers found: {$layers->count()}");
+        $layerLines = $layers->all()->map(fn ($layer): string => sprintf(
+            '<li><span class="text-gray-400">%s</span> <span>%s</span> <span class="text-blue-400">[%s]</span> <span class="text-green-400">%s</span></li>',
+            str_pad((string) $layer->index, 3, '0', STR_PAD_LEFT),
+            htmlspecialchars($layer->name),
+            $layer->type->value,
+            $layer->status->value,
+        ))->implode('');
 
-        $layers->all()->each(function ($layer) {
-            $status = $layer->status->value;
-            $this->line("  - {$layer->name} ({$layer->type->value}, status: {$status})");
-        });
-
-        $this->newLine();
-        $this->info('Validation passed.');
+        render(<<<HTML
+            <div class="my-1">
+                <div class="text-green-500">✓ Mapfile loaded: {$path}</div>
+                <div class="text-gray-500">Layers: {$layers->count()}</div>
+                <ul>{$layerLines}</ul>
+                <div class="mt-1 px-1 bg-green-500 text-white font-bold">Validation passed.</div>
+            </div>
+        HTML);
 
         return self::SUCCESS;
+    }
+
+    private function renderError(string $message): void
+    {
+        render("<div class='px-1 my-1 bg-red-500 text-white font-bold'>{$message}</div>");
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OfflineAgency\LaravelMapserver;
 
 use Illuminate\Support\ServiceProvider;
+use OfflineAgency\LaravelMapserver\Console\InstallCommand;
 use OfflineAgency\LaravelMapserver\Console\ListLayersCommand;
 use OfflineAgency\LaravelMapserver\Console\ValidateMapFileCommand;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
@@ -110,6 +111,7 @@ final class MapServerServiceProvider extends ServiceProvider
             ], 'mapserver-openapi');
 
             $this->commands([
+                InstallCommand::class,
                 ValidateMapFileCommand::class,
                 ListLayersCommand::class,
             ]);

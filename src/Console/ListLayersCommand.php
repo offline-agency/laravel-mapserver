@@ -7,9 +7,11 @@ namespace OfflineAgency\LaravelMapserver\Console;
 use Illuminate\Console\Command;
 use OfflineAgency\LaravelMapserver\MapServerManager;
 
+use function Termwind\render;
+
 final class ListLayersCommand extends Command
 {
-    protected $signature = 'mapserver:layers {connection? : The map connection to list layers for}';
+    protected $signature = 'mapserver:layers {connection? : The map connection to list layers for} {--json : Output the result as JSON}';
 
     protected $description = 'List all layers in a MapServer mapfile';
 
@@ -22,30 +24,47 @@ final class ListLayersCommand extends Command
         try {
             $layers = $manager->layers($connection)->all();
         } catch (\Throwable $e) {
-            $this->error($e->getMessage());
+            render("<div class='px-1 my-1 bg-red-500 text-white font-bold'>{$e->getMessage()}</div>");
 
             return self::FAILURE;
         }
 
-        if ($layers->isEmpty()) {
-            $this->warn('No layers found.');
+        if ($this->option('json')) {
+            $this->line((string) json_encode(
+                $layers->map(fn ($layer) => $layer->toArray())->values()->all(),
+                JSON_PRETTY_PRINT,
+            ));
 
             return self::SUCCESS;
         }
 
-        $rows = $layers->map(fn ($layer) => [
+        if ($layers->isEmpty()) {
+            render("<div class='px-1 my-1 bg-yellow-500 text-black'>No layers found for connection '{$connection}'.</div>");
+
+            return self::SUCCESS;
+        }
+
+        $rows = $layers->map(fn ($layer): string => sprintf(
+            '<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
             $layer->index,
-            $layer->name,
+            htmlspecialchars($layer->name),
             $layer->type->value,
             $layer->status->value,
             $layer->connectionType !== null ? $layer->connectionType->value : '-',
             $layer->projection !== null ? $layer->projection->definition : '-',
-        ])->toArray();
+        ))->implode('');
 
-        $this->table(
-            ['#', 'Name', 'Type', 'Status', 'Connection', 'Projection'],
-            $rows,
-        );
+        render(<<<HTML
+            <div class="my-1">
+                <div class="px-1 bg-blue-500 text-white font-bold">Layers for '{$connection}'</div>
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Name</th><th>Type</th><th>Status</th><th>Connection</th><th>Projection</th></tr>
+                    </thead>
+                    <tbody>{$rows}</tbody>
+                </table>
+            </div>
+        HTML);
 
         return self::SUCCESS;
     }
