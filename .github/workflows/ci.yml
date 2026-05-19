@@ -32,6 +32,60 @@ jobs:
           coverage: xdebug
           tools: composer
 
+      - name: Install MapServer build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake git swig \
+            libgdal-dev libproj-dev libgeos-dev \
+            libcairo2-dev libfreetype-dev libjpeg-dev libpng-dev libgif-dev librsvg2-dev \
+            libcurl4-openssl-dev libxml2-dev libxslt1-dev \
+            libfcgi-dev protobuf-c-compiler libprotobuf-c-dev
+
+      - name: Cache MapServer install
+        id: mapserver-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/mapserver-install
+          key: mapserver-rel-8-4-0-php-${{ matrix.php }}-${{ runner.os }}-v1
+
+      - name: Build MapServer with PHP MapScript bindings
+        if: steps.mapserver-cache.outputs.cache-hit != 'true'
+        env:
+          MAPSERVER_VERSION: rel-8-4-0
+        run: |
+          git clone --depth 1 --branch "$MAPSERVER_VERSION" \
+            https://github.com/MapServer/MapServer.git /tmp/mapserver
+          cd /tmp/mapserver
+          mkdir build && cd build
+          cmake \
+            -DCMAKE_INSTALL_PREFIX=/tmp/mapserver-install \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWITH_PHPNG=ON -DWITH_PHP=ON \
+            -DWITH_GDAL=ON -DWITH_PROJ=ON -DWITH_GEOS=ON \
+            -DWITH_CAIRO=ON -DWITH_RSVG=ON -DWITH_PROTOBUFC=ON \
+            -DWITH_WMS=ON -DWITH_WFS=ON -DWITH_WCS=ON \
+            -DWITH_SOS=OFF -DWITH_PYTHON=OFF -DWITH_JAVA=OFF \
+            -DWITH_THREAD_SAFETY=OFF \
+            ..
+          make -j"$(nproc)"
+          make install
+
+      - name: Enable MapScript PHP extension
+        run: |
+          sudo cp -rn /tmp/mapserver-install/. /usr/local/ || true
+          sudo ldconfig
+          PHP_EXT_DIR=$(php -r 'echo ini_get("extension_dir");')
+          MAPSCRIPT_SO=$(find /tmp/mapserver-install /usr/local/lib -name '*mapscript*.so' -type f 2>/dev/null | head -1)
+          if [ -z "$MAPSCRIPT_SO" ]; then
+            echo "MapScript .so not found"; exit 1
+          fi
+          sudo cp "$MAPSCRIPT_SO" "$PHP_EXT_DIR/"
+          BASENAME=$(basename "$MAPSCRIPT_SO")
+          PHP_INI=$(php -r 'echo php_ini_loaded_file();')
+          echo "extension=$BASENAME" | sudo tee -a "$PHP_INI"
+          php -m | grep -i mapscript
+
       - name: Install dependencies
         run: |
           composer require "laravel/framework:${{ matrix.laravel }}" --no-update --no-interaction
@@ -47,12 +101,22 @@ jobs:
       - name: Run tests
         run: ./vendor/bin/pest --colors=always --coverage --min=60 --coverage-clover=coverage.xml
 
-      - name: Upload coverage
+      - name: Upload coverage artifact
         if: matrix.laravel == '12.*'
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: coverage.xml
+
+      - name: Upload coverage to Codecov
+        if: matrix.laravel == '12.*'
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage.xml
+          flags: unittests
+          name: php-${{ matrix.php }}-laravel-${{ matrix.laravel }}
+          fail_ci_if_error: false
 
   integration:
     runs-on: ubuntu-latest
