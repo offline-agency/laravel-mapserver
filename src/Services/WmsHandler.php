@@ -6,18 +6,36 @@ namespace OfflineAgency\LaravelMapserver\Services;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
+use OfflineAgency\LaravelMapserver\Enums\OgcService;
+use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
 use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 
-final class WmsHandler
+final class WmsHandler implements OgcHandlerInterface
 {
     public function __construct(
         private readonly MapFileLoader $loader,
         private readonly OgcRequestFactory $requestFactory,
     ) {}
 
+    public function service(): OgcService
+    {
+        return OgcService::Wms;
+    }
+
     public function handleRequest(Request $request): Response
     {
-        return $this->dispatch($request);
+        $start = microtime(true);
+
+        try {
+            return $this->dispatch($request);
+        } finally {
+            OgcRequestHandled::dispatch(
+                OgcService::Wms,
+                strtoupper((string) $request->query('REQUEST', '')),
+                (microtime(true) - $start) * 1000,
+            );
+        }
     }
 
     /**
