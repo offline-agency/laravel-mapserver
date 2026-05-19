@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace OfflineAgency\LaravelMapserver\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use OfflineAgency\LaravelMapserver\Exceptions\LayerNotFoundException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapServerException;
+use OfflineAgency\LaravelMapserver\Http\Requests\RenderMapRequest;
 use OfflineAgency\LaravelMapserver\Http\Requests\UpdateLayerRequest;
+use OfflineAgency\LaravelMapserver\Http\Resources\LayerResource;
+use OfflineAgency\LaravelMapserver\Http\Resources\MapResource;
 use OfflineAgency\LaravelMapserver\MapServerManager;
 
 final class MapApiController extends Controller
@@ -40,7 +42,9 @@ final class MapApiController extends Controller
         try {
             $info = $manager->introspector($connection)->info();
 
-            return new JsonResponse(['data' => $info->toArray()]);
+            return MapResource::make($info)
+                ->response()
+                ->setStatusCode(200);
         } catch (MapServerException $e) {
             return new JsonResponse(['message' => $e->getMessage()], 500);
         }
@@ -62,9 +66,9 @@ final class MapApiController extends Controller
         try {
             $layers = $manager->layers($connection)->all();
 
-            return new JsonResponse([
-                'data' => $layers->map(fn ($layer) => $layer->toArray())->values()->all(),
-            ]);
+            return LayerResource::collection($layers->values())
+                ->response()
+                ->setStatusCode(200);
         } catch (MapServerException $e) {
             return new JsonResponse(['message' => $e->getMessage()], 500);
         }
@@ -121,15 +125,14 @@ final class MapApiController extends Controller
         }
     }
 
-    public function render(string $connection, Request $request, MapServerManager $manager): Response
+    public function render(string $connection, RenderMapRequest $request, MapServerManager $manager): Response
     {
         try {
             $renderer = $manager->renderer($connection);
 
-            if ($request->has('layers')) {
-                $layerNames = explode(',', $request->string('layers')->toString());
-                $layerManager = $manager->layers($connection);
-                $layerManager->enable(...$layerNames);
+            $layerNames = $request->layerNames();
+            if ($layerNames !== []) {
+                $manager->layers($connection)->enable(...$layerNames);
             }
 
             $width = $request->has('width') ? $request->integer('width') : null;
@@ -138,7 +141,7 @@ final class MapApiController extends Controller
             return $renderer->render(width: $width, height: $height)->toResponse();
         } catch (MapServerException $e) {
             return new Response(
-                json_encode(['message' => $e->getMessage()]),
+                (string) json_encode(['message' => $e->getMessage()]),
                 500,
                 ['Content-Type' => 'application/json'],
             );
