@@ -1,37 +1,61 @@
 {
     "name": "offline-agency/laravel-mapserver",
-    "description": "Modern Laravel integration for MapServer SWIG MapScript API",
-    "keywords": ["laravel", "mapserver", "mapscript", "gis", "wms", "wfs", "ogc", "swig"],
+    "description": "Modern Laravel integration for MapServer SWIG MapScript API with REST API, OGC WMS/WFS endpoints, and an optional Filament 5 admin panel",
+    "keywords": [
+        "laravel",
+        "mapserver",
+        "mapscript",
+        "gis",
+        "wms",
+        "wfs",
+        "ogc",
+        "swig",
+        "filament",
+        "geospatial",
+        "mapping"
+    ],
+    "homepage": "https://github.com/offline-agency/laravel-mapserver",
     "license": "MIT",
     "authors": [
         {
             "name": "Giacomo Fabbian",
-            "email": "giacomo@offlineagency.it"
+            "email": "giacomo@offlineagency.it",
+            "homepage": "https://offlineagency.it",
+            "role": "Developer"
         }
     ],
     "require": {
         "php": "^8.5",
+        "illuminate/console": "^12.0|^13.0",
         "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/events": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
         "illuminate/routing": "^12.0|^13.0",
-        "illuminate/support": "^12.0|^13.0"
+        "illuminate/support": "^12.0|^13.0",
+        "nunomaduro/termwind": "^2.3"
     },
     "require-dev": {
+        "filament/filament": "^5.0",
         "larastan/larastan": "^3.0",
         "laravel/pint": "^1.18",
+        "nunomaduro/collision": "^8.0",
         "orchestra/testbench": "^10.0|^11.0",
         "pestphp/pest": "^3.8",
         "pestphp/pest-plugin-arch": "^3.1",
-        "pestphp/pest-plugin-laravel": "^3.0"
+        "pestphp/pest-plugin-laravel": "^3.0",
+        "pestphp/pest-plugin-type-coverage": "^3.0"
     },
     "suggest": {
-        "ext-mapscript": "Required to use MapServer rendering features (MapServer 8.4+ SWIG API)"
+        "ext-mapscript": "Required to use MapServer rendering features (MapServer 8.4+ SWIG API, PHP 8.5)",
+        "filament/filament": "Required for the optional Filament 5 admin panel integration (^5.0)"
     },
     "autoload": {
         "psr-4": {
             "OfflineAgency\\LaravelMapserver\\": "src/"
         },
-        "files": ["src/helpers.php"]
+        "files": [
+            "src/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
@@ -40,11 +64,13 @@
     },
     "scripts": {
         "format": "pint",
+        "format-check": "pint --test",
         "analyse": "phpstan analyse --memory-limit=512M",
         "test": "pest",
         "test-coverage": "pest --coverage",
+        "test-type-coverage": "pest --type-coverage",
         "ci": [
-            "@format",
+            "@format-check",
             "@analyse",
             "@test"
         ]
@@ -65,6 +91,12 @@
             "pestphp/pest-plugin": true
         }
     },
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/offline-agency"
+        }
+    ],
     "minimum-stability": "stable",
     "prefer-stable": true
 }
