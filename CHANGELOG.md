@@ -1,3 +1,14 @@
+## v0.0.4 (2026-06-25)
+
+### [0.0.4](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.3...v0.0.4) (2026-06-25)
+
+
+### Bug Fixes
+
+* imgs returning error. ([6e959a1](https://github.com/offline-agency/laravel-mapserver/commit/6e959a12e9afa783bdda3572604845c01df6909e))
+
+
+
 ## v0.0.3 (2026-05-19)
 
 ### [0.0.3](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.2...v0.0.3) (2026-05-19)
