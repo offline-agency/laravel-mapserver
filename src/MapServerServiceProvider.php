@@ -18,6 +18,7 @@ use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
 use OfflineAgency\LaravelMapserver\Services\MapRenderer;
 use OfflineAgency\LaravelMapserver\Services\OgcRequestFactory;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
+use OfflineAgency\LaravelMapserver\Services\WmsGetMapTileCache;
 use OfflineAgency\LaravelMapserver\Services\WmsHandler;
 
 final class MapServerServiceProvider extends ServiceProvider
@@ -78,10 +79,30 @@ final class MapServerServiceProvider extends ServiceProvider
 
         $this->app->singleton(OgcRequestFactory::class);
 
+        $this->app->singleton(WmsGetMapTileCache::class, function ($app) {
+            $defaultConnection = is_string(config('mapserver.default')) ? config('mapserver.default') : 'main';
+            $cacheEnabled = config('mapserver.ogc.wms_tile_cache') ?? config("mapserver.maps.{$defaultConnection}.cache", false);
+            $ttl = (int) config("mapserver.maps.{$defaultConnection}.cache_ttl", 3600);
+            /** @var list<int> $tileSizes */
+            $tileSizes = config('mapserver.ogc.wms_tile_sizes', [512]);
+
+            return new WmsGetMapTileCache(
+                $app->make(MapFileLoaderInterface::class),
+                (bool) $cacheEnabled,
+                $ttl,
+                $tileSizes,
+            );
+        });
+
         $this->app->bind(WmsHandler::class, function ($app) {
+            /** @var string $cacheControl */
+            $cacheControl = config('mapserver.ogc.wms_tile_cache_control', 'public');
+
             return new WmsHandler(
                 $app->make(MapFileLoader::class),
                 $app->make(OgcRequestFactory::class),
+                $app->make(WmsGetMapTileCache::class),
+                $cacheControl,
             );
         });
 

@@ -6,6 +6,7 @@ namespace OfflineAgency\LaravelMapserver\Services;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
@@ -14,8 +15,10 @@ use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 final class WmsHandler implements OgcHandlerInterface
 {
     public function __construct(
-        private readonly MapFileLoader $loader,
+        private readonly MapFileLoaderInterface $loader,
         private readonly OgcRequestFactory $requestFactory,
+        private readonly WmsGetMapTileCache $tileCache,
+        private readonly string $cacheControlDirective = 'public',
     ) {}
 
     public function service(): OgcService
@@ -51,7 +54,18 @@ final class WmsHandler implements OgcHandlerInterface
      */
     private function dispatch(Request $request): Response
     {
-        $map = $this->loader->getMapObj();
+        $cacheable = $this->tileCache->isCacheable($request);
+
+        if ($cacheable) {
+            $cached = $this->tileCache->get($request);
+
+            if ($cached !== null) {
+                return $this->tileResponse($cached['body'], $cached['contentType'], $cacheable);
+            }
+        }
+
+        $loader = $this->resolveLoader($request);
+        $map = $loader->getMapObj();
         $owsRequest = $this->requestFactory->fromHttpRequest($request);
 
         msIO_installStdoutToBuffer(); // @phpstan-ignore-line
@@ -65,15 +79,65 @@ final class WmsHandler implements OgcHandlerInterface
         }
 
         $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml'; // @phpstan-ignore-line
-        $body = msIO_getStdoutBufferString(); // @phpstan-ignore-line
+        // WMS GetMap returns binary images (PNG/JPEG); getStdoutBufferString() would
+        // truncate at the first null byte. getStdoutBufferBytes() is binary-safe and
+        // also correct for the XML responses (GetCapabilities, exceptions).
+        $body = msIO_getStdoutBufferBytes(); // @phpstan-ignore-line
         msIO_resetHandlers(); // @phpstan-ignore-line
 
         if ($status === 1) { // MS_FAILURE
             throw RenderException::fromMapScript((string) $body);
         }
 
-        return new Response($body, 200, [
-            'Content-Type' => $contentType,
-        ]);
+        if ($cacheable) {
+            $this->tileCache->put($request, $body, $contentType);
+        }
+
+        return $this->tileResponse($body, $contentType, $cacheable);
+    }
+
+    /**
+     * Resolve the loader to use for this request.
+     *
+     * If the map= query parameter contains a valid absolute path within the
+     * configured mapfile_root, a fresh per-request loader is returned for that
+     * file. Otherwise the default singleton loader is used.
+     */
+    private function resolveLoader(Request $request): MapFileLoaderInterface
+    {
+        $mapParam = trim((string) $request->query('map', ''));
+        $rootReal = realpath((string) config('mapserver.paths.mapfile_root', '/mapfiles'));
+        $mapReal = realpath($mapParam);
+
+        if (
+            $mapParam === ''
+            || $rootReal === false
+            || $mapReal === false
+            || ! str_ends_with($mapParam, '.map')
+            || ! is_file($mapReal)
+            || ! str_starts_with($mapReal, rtrim($rootReal, '/').'/')
+        ) {
+            return $this->loader;
+        }
+
+        $perRequestLoader = new MapFileLoader;
+        $perRequestLoader->load($mapReal);
+
+        return $perRequestLoader;
+    }
+
+    private function tileResponse(string $body, string $contentType, bool $cacheable): Response
+    {
+        $headers = ['Content-Type' => $contentType];
+
+        if ($cacheable) {
+            $headers['Cache-Control'] = sprintf(
+                '%s, max-age=%d, immutable',
+                $this->cacheControlDirective,
+                $this->tileCache->ttl(),
+            );
+        }
+
+        return new Response($body, 200, $headers);
     }
 }

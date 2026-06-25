@@ -21,6 +21,9 @@ final class WmsUrlBuilder
     /** @var list<string> */
     private array $layers = [];
 
+    /** @var list<string> */
+    private array $styles = [];
+
     private int $srid = 4326;
 
     private bool $transparent = true;
@@ -60,6 +63,15 @@ final class WmsUrlBuilder
     {
         $clone = clone $this;
         $clone->layers = $layers;
+
+        return $clone;
+    }
+
+    /** @param list<string> $styles */
+    public function styles(array $styles): self
+    {
+        $clone = clone $this;
+        $clone->styles = $styles;
 
         return $clone;
     }
@@ -152,6 +164,10 @@ final class WmsUrlBuilder
 
         if ($this->cqlFilter !== null) {
             $params['CQL_FILTER'] = $this->cqlFilter;
+        }
+
+        if ($this->styles !== []) {
+            $params['STYLES'] = implode(',', $this->styles);
         }
 
         if ($this->sld !== null) {
