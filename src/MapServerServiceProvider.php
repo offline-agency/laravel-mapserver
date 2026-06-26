@@ -108,7 +108,7 @@ final class MapServerServiceProvider extends ServiceProvider
 
         $this->app->bind(WfsHandler::class, function ($app) {
             return new WfsHandler(
-                $app->make(MapFileLoader::class),
+                $app->make(MapFileLoaderInterface::class),
                 $app->make(OgcRequestFactory::class),
             );
         });
