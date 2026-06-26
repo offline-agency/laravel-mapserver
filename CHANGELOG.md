@@ -1,3 +1,14 @@
+## v0.0.5 (2026-06-26)
+
+### [0.0.5](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.4...v0.0.5) (2026-06-26)
+
+
+### Bug Fixes
+
+* wfshandler for CDU in selection on map. ([3aa37c6](https://github.com/offline-agency/laravel-mapserver/commit/3aa37c6d50861f0ef6ee3a1f87513474827b15ec))
+
+
+
 ## v0.0.4 (2026-06-25)
 
 ### [0.0.4](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.3...v0.0.4) (2026-06-25)
