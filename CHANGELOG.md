@@ -1,3 +1,14 @@
+## v0.0.6 (2026-07-01)
+
+### [0.0.6](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.5...v0.0.6) (2026-07-01)
+
+
+### Bug Fixes
+
+* temporarily removed log spam for missing extension. ([afd24a6](https://github.com/offline-agency/laravel-mapserver/commit/afd24a6d515bbc872c2ace79f6d44e0f95e8688c))
+
+
+
 ## v0.0.5 (2026-06-26)
 
 ### [0.0.5](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.4...v0.0.5) (2026-06-26)
