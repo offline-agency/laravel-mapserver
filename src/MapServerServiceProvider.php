@@ -108,7 +108,7 @@ final class MapServerServiceProvider extends ServiceProvider
 
         $this->app->bind(WfsHandler::class, function ($app) {
             return new WfsHandler(
-                $app->make(MapFileLoader::class),
+                $app->make(MapFileLoaderInterface::class),
                 $app->make(OgcRequestFactory::class),
             );
         });
@@ -158,10 +158,5 @@ final class MapServerServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         }
 
-        if (! extension_loaded('mapscript')) {
-            $this->app->make('log')->warning(
-                'The php_mapscript extension is not loaded. MapServer features will not be available.'
-            );
-        }
     }
 }

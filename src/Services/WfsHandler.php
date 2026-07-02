@@ -6,6 +6,7 @@ namespace OfflineAgency\LaravelMapserver\Services;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
@@ -14,7 +15,7 @@ use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 final class WfsHandler implements OgcHandlerInterface
 {
     public function __construct(
-        private readonly MapFileLoader $loader,
+        private readonly MapFileLoaderInterface $loader,
         private readonly OgcRequestFactory $requestFactory,
     ) {}
 
@@ -72,6 +73,34 @@ final class WfsHandler implements OgcHandlerInterface
      * Warning: msIO_* functions use global state and are NOT thread-safe.
      * Do not use with Swoole/Octane/FrankenPHP.
      */
+    /**
+     * If the map= query parameter contains a valid absolute path within the
+     * configured mapfile_root, a fresh per-request loader is returned for that
+     * file. Otherwise the default singleton loader is used.
+     */
+    private function resolveLoader(Request $request): MapFileLoaderInterface
+    {
+        $mapParam = trim((string) $request->query('map', ''));
+        $rootReal = realpath((string) config('mapserver.paths.mapfile_root', '/mapfiles'));
+        $mapReal = realpath($mapParam);
+
+        if (
+            $mapParam === ''
+            || $rootReal === false
+            || $mapReal === false
+            || ! str_ends_with($mapParam, '.map')
+            || ! is_file($mapReal)
+            || ! str_starts_with($mapReal, rtrim($rootReal, '/').'/')
+        ) {
+            return $this->loader;
+        }
+
+        $perRequestLoader = new MapFileLoader;
+        $perRequestLoader->load($mapReal);
+
+        return $perRequestLoader;
+    }
+
     private function dispatch(Request $request): Response
     {
         $map = $this->resolveLoader($request)->getMapObj();

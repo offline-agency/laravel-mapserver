@@ -1,3 +1,25 @@
+## v0.0.6 (2026-07-01)
+
+### [0.0.6](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.5...v0.0.6) (2026-07-01)
+
+
+### Bug Fixes
+
+* temporarily removed log spam for missing extension. ([afd24a6](https://github.com/offline-agency/laravel-mapserver/commit/afd24a6d515bbc872c2ace79f6d44e0f95e8688c))
+
+
+
+## v0.0.5 (2026-06-26)
+
+### [0.0.5](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.4...v0.0.5) (2026-06-26)
+
+
+### Bug Fixes
+
+* wfshandler for CDU in selection on map. ([3aa37c6](https://github.com/offline-agency/laravel-mapserver/commit/3aa37c6d50861f0ef6ee3a1f87513474827b15ec))
+
+
+
 ## v0.0.4 (2026-06-25)
 
 ### [0.0.4](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.3...v0.0.4) (2026-06-25)
