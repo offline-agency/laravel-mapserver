@@ -1,3 +1,14 @@
+## v0.0.7 (2026-07-02)
+
+### [0.0.7](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.6...v0.0.7) (2026-07-02)
+
+
+### Bug Fixes
+
+* wfs handler ([e21dcd7](https://github.com/offline-agency/laravel-mapserver/commit/e21dcd772f638d12df194afb800011056f6559b3))
+
+
+
 ## v0.0.6 (2026-07-01)
 
 ### [0.0.6](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.5...v0.0.6) (2026-07-01)
