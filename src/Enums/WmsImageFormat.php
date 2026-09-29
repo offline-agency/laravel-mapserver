@@ -13,12 +13,15 @@ enum WmsImageFormat: string
 
     /**
      * Resolve a WMS image format from a legacy integer ID.
-     * Legacy values: 1 = PNG, 2 = PNG8, 3 = JPEG, 4 = GIF. Unknown IDs default to PNG.
+     *
+     * Legacy Author e_outputformat ids (partial): 1 = PNG, 2 = PNG8, 3 = JPEG, 4 = GIF,
+     * 7 = "AGG Q" (quantized 8-bit PNG), 9 = "AGG PNG" (same quantized intent).
+     * Unknown IDs default to PNG.
      */
     public static function fromLegacyId(int $id): self
     {
         return match ($id) {
-            2 => self::Png8,
+            2, 7, 9 => self::Png8,
             3 => self::Jpeg,
             4 => self::Gif,
             default => self::Png,

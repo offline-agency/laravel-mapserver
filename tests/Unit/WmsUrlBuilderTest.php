@@ -229,3 +229,22 @@ it('includes both SLD_BODY and CQL_FILTER when set together', function () {
         ->toContain('CQL_FILTER=')
         ->toContain('SLD_BODY=');
 });
+
+it('appends with & instead of ? when the base URL already carries a query string', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms?_t=abc123')
+        ->layers(['x'])
+        ->getMap();
+
+    expect($url)
+        ->toStartWith('https://map.example.com/wms?_t=abc123&')
+        ->and(substr_count($url, '?'))->toBe(1);
+});
+
+it('GetLegendGraphic also appends with & when the base URL already carries a query string', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms?_t=abc123')
+        ->getLegendGraphic('layer1');
+
+    expect($url)
+        ->toStartWith('https://map.example.com/wms?_t=abc123&')
+        ->and(substr_count($url, '?'))->toBe(1);
+});

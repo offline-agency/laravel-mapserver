@@ -182,7 +182,7 @@ final class WmsUrlBuilder
             $params['BUFFER'] = $this->buffer;
         }
 
-        return $this->baseUrl.'?'.http_build_query($params);
+        return $this->appendQuery($params);
     }
 
     /**
@@ -198,6 +198,19 @@ final class WmsUrlBuilder
             'FORMAT' => $this->format->value,
         ];
 
-        return $this->baseUrl.'?'.http_build_query($params);
+        return $this->appendQuery($params);
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function appendQuery(array $params): string
+    {
+        // baseUrl may already carry a query string (e.g. an auth token appended by the
+        // caller), so the separator can't be hard-coded to '?' — that would produce an
+        // invalid double-'?' URL and silently corrupt both query strings.
+        $separator = str_contains($this->baseUrl, '?') ? '&' : '?';
+
+        return $this->baseUrl.$separator.http_build_query($params);
     }
 }

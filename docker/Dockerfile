@@ -62,6 +62,7 @@ RUN cd /tmp/mapserver \
         -DWITH_WMS=ON \
         -DWITH_WFS=ON \
         -DWITH_WCS=ON \
+        -DWITH_CLIENT_WMS=ON \
         -DWITH_SOS=OFF \
         -DWITH_PYTHON=OFF \
         -DWITH_JAVA=OFF \

@@ -24,6 +24,8 @@ it('resolves from legacy integer ID', function (int $id, WmsImageFormat $expecte
     [2, WmsImageFormat::Png8],
     [3, WmsImageFormat::Jpeg],
     [4, WmsImageFormat::Gif],
+    [7, WmsImageFormat::Png8],
+    [9, WmsImageFormat::Png8],
 ]);
 
 it('defaults to PNG for unknown legacy IDs', function (int $id) {
