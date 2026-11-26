@@ -11,6 +11,7 @@ use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
 use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
+use OfflineAgency\LaravelMapserver\Support\RequestedResolution;
 
 final class WmsHandler implements OgcHandlerInterface
 {
@@ -68,6 +69,17 @@ final class WmsHandler implements OgcHandlerInterface
         $map = $loader->getMapObj();
         $owsRequest = $this->requestFactory->fromHttpRequest($request);
 
+        // MapServer's WMS dispatch does not read MAP_RESOLUTION (nor DPI / FORMAT_OPTIONS): a print asking for
+        // 200 DPI got the mapfile's own RESOLUTION. Apply it to the map object, and put it back afterwards: the
+        // default loader's map is shared by every request.
+        $previousResolution = null;
+        $requestedResolution = RequestedResolution::fromRequest($request);
+
+        if ($requestedResolution !== null) {
+            $previousResolution = $map->resolution; // @phpstan-ignore-line
+            $map->resolution = $requestedResolution; // @phpstan-ignore-line
+        }
+
         msIO_installStdoutToBuffer(); // @phpstan-ignore-line
 
         try {
@@ -76,6 +88,10 @@ final class WmsHandler implements OgcHandlerInterface
             msIO_resetHandlers(); // @phpstan-ignore-line
 
             throw RenderException::fromMapScript($e->getMessage());
+        } finally {
+            if ($previousResolution !== null) {
+                $map->resolution = $previousResolution; // @phpstan-ignore-line
+            }
         }
 
         $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml'; // @phpstan-ignore-line

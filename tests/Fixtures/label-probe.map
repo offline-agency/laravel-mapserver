@@ -1,0 +1,49 @@
+MAP
+  NAME "label-probe"
+  STATUS ON
+  SIZE 600 200
+  EXTENT 0 0 60 20
+  UNITS METERS
+  IMAGETYPE png
+  RESOLUTION 72
+  DEFRESOLUTION 72
+  FONTSET "fonts.txt"
+  PROJECTION "init=epsg:3857" END
+  WEB
+    METADATA
+      "wms_title" "probe"
+      "wms_srs" "EPSG:3857"
+      "wms_enable_request" "*"
+      "wms_onlineresource" "http://localhost/?"
+    END
+  END
+  OUTPUTFORMAT
+    NAME "png"
+    DRIVER "AGG/PNG"
+    IMAGEMODE RGBA
+    TRANSPARENT ON
+  END
+  LAYER
+    NAME "probe"
+    TYPE POINT
+    STATUS ON
+    PROJECTION "init=epsg:3857" END
+    METADATA
+      "wms_title" "probe"
+      "wms_srs" "EPSG:3857"
+    END
+    FEATURE
+      POINTS 30 10 END
+      TEXT "ETICHETTA"
+    END
+    CLASS
+      LABEL
+        TYPE TRUETYPE
+        FONT "dejavu-sans-bold"
+        SIZE 8
+        COLOR 0 0 0
+        POSITION CC
+      END
+    END
+  END
+END

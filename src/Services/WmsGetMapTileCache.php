@@ -7,6 +7,7 @@ namespace OfflineAgency\LaravelMapserver\Services;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
+use OfflineAgency\LaravelMapserver\Support\RequestedResolution;
 
 /**
  * Laravel cache for WMS GetMap square tiles (e.g. 512×512).
@@ -113,6 +114,8 @@ final readonly class WmsGetMapTileCache
             'FORMAT:'.(string) $request->query('FORMAT', ''),
             'VERSION:'.(string) $request->query('VERSION', ''),
             'TRANSPARENT:'.(string) $request->query('TRANSPARENT', ''),
+            // A print asks for the same tile at another resolution: it must not be served the screen one.
+            'RESOLUTION:'.(string) (RequestedResolution::fromRequest($request) ?? ''),
         ];
 
         return self::KEY_PREFIX.md5(implode('|', $parts));
