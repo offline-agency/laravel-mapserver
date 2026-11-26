@@ -1,3 +1,29 @@
+## v0.0.8 (unreleased)
+
+Prepared text: the release tooling fills in the date, version and compare links when it tags.
+
+### Bug Fixes
+
+* **wfs:** remove the duplicate `WfsHandler::resolveLoader()`. v0.0.7 declared it twice (`3aa37c6` in v0.0.5 added one,
+  `e21dcd7` added a second copy and the merge `ce2d4ef` kept both), which PHP refuses at compile time
+  (`Cannot redeclare ...::resolveLoader()`): **in v0.0.7 no WFS request could be served** (GetCapabilities, GetFeature
+  and the `mapserver.wfs` route) and the package test suite did not start. v0.0.6 and earlier are not affected.
+* **wms:** the GetMap tile cache key now includes `MAP_RESOLUTION`, so a tile requested at another resolution is never
+  served from a cached image of a different one.
+
+### Features
+
+* **wms:** `GetMap` honours a `MAP_RESOLUTION` query parameter (a number from 36 to 1200; anything else is ignored).
+  MapServer's own WMS dispatch ignores it (and `DPI`, `RESOLUTION`, `FORMAT_OPTIONS=dpi:N`), so a print asking for a
+  higher resolution used to get labels and symbols at the mapfile's `RESOLUTION`. The handler now sets the map's
+  resolution for that request and restores it afterwards. This is the only vendor parameter handled this way.
+
+### Included from main (committed after v0.0.7, `cbb714d`, 2026-09-29)
+
+* **wms:** support for masked WMS servers: `WmsUrlBuilder` no longer produces a double `?` when the base URL already
+  carries a query string (for example a token); legacy Author output-format ids 7 ("AGG Q") and 9 ("AGG PNG") map to
+  `WmsImageFormat::Png8`; both Dockerfiles build MapServer with `-DWITH_CLIENT_WMS=ON`.
+
 ## v0.0.7 (2026-07-02)
 
 ### [0.0.7](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.6...v0.0.7) (2026-07-02)
