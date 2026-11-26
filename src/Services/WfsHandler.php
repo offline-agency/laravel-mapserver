@@ -19,29 +19,6 @@ final class WfsHandler implements OgcHandlerInterface
         private readonly OgcRequestFactory $requestFactory,
     ) {}
 
-    private function resolveLoader(Request $request): MapFileLoader
-    {
-        $mapParam = trim((string) $request->query('map', ''));
-        $rootReal = realpath((string) config('mapserver.paths.mapfile_root', '/mapfiles'));
-        $mapReal = realpath($mapParam);
-
-        if (
-            $mapParam === ''
-            || $rootReal === false
-            || $mapReal === false
-            || ! str_ends_with($mapParam, '.map')
-            || ! is_file($mapReal)
-            || ! str_starts_with($mapReal, rtrim($rootReal, '/').'/')
-        ) {
-            return $this->loader;
-        }
-
-        $perRequestLoader = new MapFileLoader;
-        $perRequestLoader->load($mapReal);
-
-        return $perRequestLoader;
-    }
-
     public function service(): OgcService
     {
         return OgcService::Wfs;
@@ -67,12 +44,6 @@ final class WfsHandler implements OgcHandlerInterface
         }
     }
 
-    /**
-     * Dispatch an OGC WFS request through MapServer's owsDispatch.
-     *
-     * Warning: msIO_* functions use global state and are NOT thread-safe.
-     * Do not use with Swoole/Octane/FrankenPHP.
-     */
     /**
      * If the map= query parameter contains a valid absolute path within the
      * configured mapfile_root, a fresh per-request loader is returned for that
@@ -101,6 +72,12 @@ final class WfsHandler implements OgcHandlerInterface
         return $perRequestLoader;
     }
 
+    /**
+     * Dispatch an OGC WFS request through MapServer's owsDispatch.
+     *
+     * Warning: msIO_* functions use global state and are NOT thread-safe.
+     * Do not use with Swoole/Octane/FrankenPHP.
+     */
     private function dispatch(Request $request): Response
     {
         $map = $this->resolveLoader($request)->getMapObj();

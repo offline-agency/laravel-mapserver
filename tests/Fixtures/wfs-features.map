@@ -1,0 +1,39 @@
+MAP
+  NAME "wfs-features"
+  STATUS ON
+  SIZE 400 300
+  EXTENT 0 0 10 10
+  UNITS DD
+  IMAGETYPE png
+  PROJECTION "init=epsg:4326" END
+  WEB
+    METADATA
+      "wfs_title" "WFS features"
+      "wfs_onlineresource" "http://localhost/mapserver/wfs"
+      "wfs_srs" "EPSG:4326"
+      "wfs_enable_request" "*"
+    END
+  END
+  LAYER
+    NAME "points"
+    TYPE POINT
+    STATUS ON
+    PROJECTION "init=epsg:4326" END
+    METADATA
+      "wfs_title" "Points"
+      "wfs_srs" "EPSG:4326"
+      "gml_include_items" "all"
+    END
+    FEATURE
+      POINTS 2 3 END
+      ITEMS "alpha"
+    END
+    FEATURE
+      POINTS 5 6 END
+      ITEMS "beta"
+    END
+    CLASS
+      STYLE COLOR 255 0 0 SIZE 5 END
+    END
+  END
+END
