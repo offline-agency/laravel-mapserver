@@ -58,8 +58,16 @@ final class WmtsUrlBuilder
      */
     public function getTileTemplate(bool $restful = true): string
     {
+        // The base URL may carry a query string (e.g. a masked access token):
+        // keep it after the path, and append KVP parameters with '&'.
+        $queryStart = strpos($this->baseUrl, '?');
+        $path = rtrim($queryStart === false ? $this->baseUrl : substr($this->baseUrl, 0, $queryStart), '/');
+        $query = $queryStart === false ? null : substr($this->baseUrl, $queryStart + 1);
+
         if ($restful) {
-            return "{$this->baseUrl}/{$this->layerName}/{$this->style}/{$this->tileMatrixSet}/{z}/{x}/{y}.png";
+            $url = "{$path}/{$this->layerName}/{$this->style}/{$this->tileMatrixSet}/{z}/{x}/{y}.png";
+
+            return $query === null ? $url : "{$url}?{$query}";
         }
 
         $params = [
@@ -75,6 +83,9 @@ final class WmtsUrlBuilder
             'FORMAT' => 'image/png',
         ];
 
-        return $this->baseUrl.'?'.http_build_query($params);
+        // Tile clients substitute the literal {z}/{x}/{y}: keep them unencoded.
+        $kvp = strtr(http_build_query($params), ['%7Bz%7D' => '{z}', '%7Bx%7D' => '{x}', '%7By%7D' => '{y}']);
+
+        return $query === null ? "{$path}?{$kvp}" : "{$path}?{$query}&{$kvp}";
     }
 }
