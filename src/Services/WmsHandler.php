@@ -19,6 +19,7 @@ final class WmsHandler implements OgcHandlerInterface
         private readonly OgcRequestFactory $requestFactory,
         private readonly WmsGetMapTileCache $tileCache,
         private readonly string $cacheControlDirective = 'public',
+        private readonly string $mapfileRoot = '/mapfiles',
     ) {}
 
     public function service(): OgcService
@@ -64,7 +65,7 @@ final class WmsHandler implements OgcHandlerInterface
             }
         }
 
-        $loader = $this->resolveLoader($request);
+        $loader = (new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader);
         $map = $loader->getMapObj();
         $owsRequest = $this->requestFactory->fromHttpRequest($request);
 
@@ -94,36 +95,6 @@ final class WmsHandler implements OgcHandlerInterface
         }
 
         return $this->tileResponse($body, $contentType, $cacheable);
-    }
-
-    /**
-     * Resolve the loader to use for this request.
-     *
-     * If the map= query parameter contains a valid absolute path within the
-     * configured mapfile_root, a fresh per-request loader is returned for that
-     * file. Otherwise the default singleton loader is used.
-     */
-    private function resolveLoader(Request $request): MapFileLoaderInterface
-    {
-        $mapParam = trim((string) $request->query('map', ''));
-        $rootReal = realpath((string) config('mapserver.paths.mapfile_root', '/mapfiles'));
-        $mapReal = realpath($mapParam);
-
-        if (
-            $mapParam === ''
-            || $rootReal === false
-            || $mapReal === false
-            || ! str_ends_with($mapParam, '.map')
-            || ! is_file($mapReal)
-            || ! str_starts_with($mapReal, rtrim($rootReal, '/').'/')
-        ) {
-            return $this->loader;
-        }
-
-        $perRequestLoader = new MapFileLoader;
-        $perRequestLoader->load($mapReal);
-
-        return $perRequestLoader;
     }
 
     private function tileResponse(string $body, string $contentType, bool $cacheable): Response

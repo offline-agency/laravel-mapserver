@@ -142,7 +142,7 @@ it('targeted OGC handlers install and reset msIO stdout buffers', function (stri
     $source = (string) file_get_contents($file);
 
     expect($source)->toContain('msIO_installStdoutToBuffer')
-        ->and($source)->toContain('msIO_getStdoutBufferString')
+        ->and($source)->toMatch('/msIO_getStdoutBuffer(String|Bytes)\(/')
         ->and($source)->toContain('msIO_resetHandlers');
 })->with([WmsHandler::class, WfsHandler::class]);
 

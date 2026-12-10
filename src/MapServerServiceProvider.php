@@ -103,6 +103,7 @@ final class MapServerServiceProvider extends ServiceProvider
                 $app->make(OgcRequestFactory::class),
                 $app->make(WmsGetMapTileCache::class),
                 $cacheControl,
+                $this->mapfileRoot(),
             );
         });
 
@@ -110,8 +111,19 @@ final class MapServerServiceProvider extends ServiceProvider
             return new WfsHandler(
                 $app->make(MapFileLoaderInterface::class),
                 $app->make(OgcRequestFactory::class),
+                $this->mapfileRoot(),
             );
         });
+    }
+
+    /**
+     * Root directory from which per-request map= mapfiles may be served.
+     */
+    private function mapfileRoot(): string
+    {
+        $root = config('mapserver.paths.mapfile_root', '/mapfiles');
+
+        return is_string($root) ? $root : '/mapfiles';
     }
 
     public function boot(): void
