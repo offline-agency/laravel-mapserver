@@ -38,9 +38,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     automake \
     bison \
     libpcre2-dev \
-    # PHP extensions: intl (filament), mbstring (not built into the 8.6 nts image)
+    # PHP extensions: intl (filament), zip (openspout, via filament), mbstring (not built into the 8.6 nts image)
     libicu-dev \
     libonig-dev \
+    libzip-dev \
     # GIS / spatial libraries
     libgdal-dev \
     libproj-dev \
@@ -65,7 +66,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Coverage driver. PECL is no longer shipped with the 8.6 images, and neither
 # PCOV 1.0.12 nor Xdebug 3.5.3 build against PHP 8.6: PCOV is built from a
 # pinned commit that contains the PHP 8.6 fix.
-RUN docker-php-ext-install -j"$(nproc)" intl mbstring \
+RUN docker-php-ext-install -j"$(nproc)" intl mbstring zip \
     && git clone --quiet https://github.com/krakjoe/pcov.git /tmp/pcov \
     && cd /tmp/pcov && git checkout --quiet "${PCOV_COMMIT}" \
     && phpize && ./configure --enable-pcov && make -j"$(nproc)" && make install \
