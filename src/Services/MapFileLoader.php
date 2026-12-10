@@ -17,9 +17,9 @@ final class MapFileLoader implements MapFileLoaderInterface
 
     private ?string $mapFilePath = null;
 
-    public function __construct()
+    public function __construct(?MapScriptExtension $extension = null)
     {
-        if (! extension_loaded('mapscript')) {
+        if (! ($extension ?? new MapScriptExtension)->isLoaded()) {
             throw ExtensionNotLoadedException::create();
         }
     }

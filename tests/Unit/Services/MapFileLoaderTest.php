@@ -5,13 +5,17 @@ declare(strict_types=1);
 use OfflineAgency\LaravelMapserver\Exceptions\ExtensionNotLoadedException;
 use OfflineAgency\LaravelMapserver\Exceptions\MapFileNotFoundException;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
+use OfflineAgency\LaravelMapserver\Services\MapScriptExtension;
 
 it('throws ExtensionNotLoadedException when mapscript is not loaded', function () {
-    new MapFileLoader;
-})->skip(
-    fn () => extension_loaded('mapscript'),
-    'MapScript extension is loaded, cannot test missing extension'
-)->throws(ExtensionNotLoadedException::class);
+    new MapFileLoader(new MapScriptExtension(false));
+})->throws(ExtensionNotLoadedException::class);
+
+it('reports whether the mapscript extension is loaded', function () {
+    expect((new MapScriptExtension)->isLoaded())->toBe(extension_loaded('mapscript'))
+        ->and((new MapScriptExtension(true))->isLoaded())->toBeTrue()
+        ->and((new MapScriptExtension(false))->isLoaded())->toBeFalse();
+});
 
 it('throws MapFileNotFoundException for nonexistent file', function () {
     $loader = new MapFileLoader;

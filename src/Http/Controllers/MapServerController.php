@@ -11,12 +11,13 @@ use Illuminate\Routing\Controller;
 use OfflineAgency\LaravelMapserver\Http\Requests\WfsRequest;
 use OfflineAgency\LaravelMapserver\Http\Requests\WmsRequest;
 use OfflineAgency\LaravelMapserver\Services\MapRenderer;
+use OfflineAgency\LaravelMapserver\Services\MapScriptExtension;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
 use OfflineAgency\LaravelMapserver\Services\WmsHandler;
 
 final class MapServerController extends Controller
 {
-    public function welcome(): View
+    public function welcome(MapScriptExtension $extension): View
     {
         $prefix = is_string(config('mapserver.ogc.prefix')) ? config('mapserver.ogc.prefix') : 'mapserver';
 
@@ -26,7 +27,7 @@ final class MapServerController extends Controller
         return view($viewName, [
             'packageName' => 'offline-agency/laravel-mapserver',
             'packageDescription' => 'Modern Laravel integration for MapServer SWIG MapScript API with idiomatic service layer, DTOs, and OGC endpoint support.',
-            'mapscriptLoaded' => extension_loaded('mapscript'),
+            'mapscriptLoaded' => $extension->isLoaded(),
             'phpVersion' => PHP_VERSION,
             'prefix' => $prefix,
             'defaultConnection' => is_string(config('mapserver.default')) ? config('mapserver.default') : 'main',

@@ -14,6 +14,7 @@ use OfflineAgency\LaravelMapserver\Services\LayerManager;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
 use OfflineAgency\LaravelMapserver\Services\MapRenderer;
+use OfflineAgency\LaravelMapserver\Services\MapScriptExtension;
 
 final class MapServerManager
 {
@@ -96,7 +97,7 @@ final class MapServerManager
         $config = $this->getConfig($name);
         $mapfile = is_string($config['mapfile'] ?? null) ? $config['mapfile'] : '';
 
-        $loader = new MapFileLoader;
+        $loader = new MapFileLoader($this->container->make(MapScriptExtension::class));
 
         if ($mapfile !== '') {
             $loader->load($mapfile);

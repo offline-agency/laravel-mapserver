@@ -74,7 +74,7 @@ final class MapRenderer implements MapRendererInterface
         }
 
         $start = microtime(true);
-        $image = $this->drawMap($map, $width, $height, $format);
+        $image = $this->capture($map, fn (): ?\imageObj => $map->draw(), 'draw', $format);
         $durationMs = (microtime(true) - $start) * 1000;
 
         MapRendered::dispatch($width, $height, $extent, $format, $durationMs);
@@ -150,51 +150,21 @@ final class MapRenderer implements MapRendererInterface
     {
         $map = $this->loader->getMapObj();
 
-        try {
-            $imageObj = $map->drawLegend();
-        } catch (\Throwable $e) {
-            throw RenderException::fromMapScript($e->getMessage());
-        }
-
-        if ($imageObj === null || $imageObj === false) {
-            throw RenderException::fromMapScript('drawLegend() returned null');
-        }
-
-        return $this->imageObjToMapImage($imageObj, $map);
+        return $this->capture($map, fn (): ?\imageObj => $map->drawLegend(), 'drawLegend');
     }
 
     private function executeScalebar(): MapImage
     {
         $map = $this->loader->getMapObj();
 
-        try {
-            $imageObj = $map->drawScalebar();
-        } catch (\Throwable $e) {
-            throw RenderException::fromMapScript($e->getMessage());
-        }
-
-        if ($imageObj === null || $imageObj === false) {
-            throw RenderException::fromMapScript('drawScalebar() returned null');
-        }
-
-        return $this->imageObjToMapImage($imageObj, $map);
+        return $this->capture($map, fn (): ?\imageObj => $map->drawScalebar(), 'drawScalebar');
     }
 
     private function executeReferenceMap(): MapImage
     {
         $map = $this->loader->getMapObj();
 
-        try {
-            $imageObj = $map->drawReferenceMap();
-        } catch (\Throwable $e) {
-            throw RenderException::fromMapScript($e->getMessage());
-        }
-
-        if ($imageObj === null || $imageObj === false) {
-            throw RenderException::fromMapScript('drawReferenceMap() returned null');
-        }
-
-        return $this->imageObjToMapImage($imageObj, $map);
+        return $this->capture($map, fn (): ?\imageObj => $map->drawReferenceMap(), 'drawReferenceMap');
     }
 
     public function getExtent(): BoundingBox
@@ -235,46 +205,30 @@ final class MapRenderer implements MapRendererInterface
     }
 
     /**
-     * @param  \mapObj  $map
+     * Runs a MapScript draw call and reads the image it produced.
+     *
+     * The binding raises MapServer errors as exceptions; the declared NULL
+     * return is turned into one too. Every failure becomes a RenderException.
+     *
+     * @param  \Closure(): ?\imageObj  $draw
      */
-    private function drawMap(object $map, int $width, int $height, ?OutputFormatType $format): MapImage
+    private function capture(\mapObj $map, \Closure $draw, string $operation, ?OutputFormatType $format = null): MapImage
     {
         try {
-            $imageObj = $map->draw();
+            $image = $draw() ?? throw new \RuntimeException("{$operation}() returned no image");
+            $bytes = $image->getBytes();
         } catch (\Throwable $e) {
             throw RenderException::fromMapScript($e->getMessage());
         }
 
-        if ($imageObj === null || $imageObj === false) {
-            throw RenderException::fromMapScript('draw() returned null');
-        }
-
-        return $this->imageObjToMapImage($imageObj, $map, $width, $height, $format);
-    }
-
-    /**
-     * @param  \imageObj  $imageObj
-     * @param  \mapObj  $map
-     */
-    private function imageObjToMapImage(
-        object $imageObj,
-        object $map,
-        ?int $width = null,
-        ?int $height = null,
-        ?OutputFormatType $format = null,
-    ): MapImage {
-        $bytes = $imageObj->getBytes();
         $outputFormat = $map->outputformat;
-        $mimeType = (string) ($outputFormat->mimetype ?? 'image/png');
-
-        $resolvedFormat = $format ?? $this->resolveFormat((string) ($outputFormat->name ?? 'png'));
 
         return new MapImage(
-            bytes: (string) $bytes,
-            format: $resolvedFormat,
-            width: $width ?? (int) $map->width,
-            height: $height ?? (int) $map->height,
-            mimeType: $mimeType,
+            bytes: $bytes,
+            format: $format ?? $this->resolveFormat((string) $outputFormat->name),
+            width: $image->width,
+            height: $image->height,
+            mimeType: (string) ($outputFormat->mimetype ?? 'image/png'),
         );
     }
 
@@ -289,7 +243,6 @@ final class MapRenderer implements MapRendererInterface
             str_contains($name, 'gif') => OutputFormatType::GIF,
             str_contains($name, 'svg') => OutputFormatType::SVG,
             str_contains($name, 'pdf') => OutputFormatType::PDF,
-            str_contains($name, 'mvt') => OutputFormatType::MVT,
             default => OutputFormatType::PNG,
         };
     }

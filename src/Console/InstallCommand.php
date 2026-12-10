@@ -6,8 +6,10 @@ namespace OfflineAgency\LaravelMapserver\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use OfflineAgency\LaravelMapserver\Services\MapScriptExtension;
 
 use function Termwind\render;
+use function Termwind\renderUsing;
 
 final class InstallCommand extends Command
 {
@@ -15,7 +17,7 @@ final class InstallCommand extends Command
 
     protected $description = 'Install Laravel MapServer: publish config, create paths, verify the mapscript extension';
 
-    public function handle(Filesystem $files): int
+    public function handle(Filesystem $files, MapScriptExtension $extension): int
     {
         render("<div class='px-1 my-1 bg-blue-500 text-white font-bold'>Installing Laravel MapServer</div>");
 
@@ -23,6 +25,10 @@ final class InstallCommand extends Command
             '--tag' => 'mapserver-config',
             '--force' => (bool) $this->option('force'),
         ]);
+
+        // Running the nested command points Termwind at its silent output;
+        // point it back at this command's output.
+        renderUsing($this->output);
 
         $configPublished = self::escape(config_path('mapserver.php'));
         render("<div>✓ Config published to <span class='text-blue-400'>{$configPublished}</span></div>");
@@ -36,7 +42,7 @@ final class InstallCommand extends Command
             render("<div class='text-gray-500'>✓ Temp directory exists at {$safeTempPath}</div>");
         }
 
-        if (extension_loaded('mapscript')) {
+        if ($extension->isLoaded()) {
             render("<div class='text-green-500'>✓ php_mapscript extension loaded</div>");
         } else {
             render("<div class='text-yellow-500'>⚠ php_mapscript extension not loaded — see docs/mapscript-setup.md</div>");

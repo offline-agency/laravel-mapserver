@@ -50,8 +50,6 @@ final class MapIntrospector implements MapIntrospectorInterface
                 imageType: (string) $map->imagetype,
                 layerCount: (int) $map->numlayers,
             );
-        } catch (IntrospectionException $e) {
-            throw $e;
         } catch (\Throwable $e) {
             throw IntrospectionException::fromMapScript($e->getMessage());
         }
@@ -110,8 +108,6 @@ final class MapIntrospector implements MapIntrospectorInterface
             }
 
             return new Collection($formats);
-        } catch (IntrospectionException $e) {
-            throw $e;
         } catch (\Throwable $e) {
             throw IntrospectionException::fromMapScript($e->getMessage());
         }

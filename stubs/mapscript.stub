@@ -49,6 +49,10 @@ class outputFormatObj
 
 class imageObj
 {
+    public int $width;
+
+    public int $height;
+
     public function getBytes(): string {}
 }
 
@@ -135,13 +139,13 @@ class mapObj
 
     public function OWSDispatch(OWSRequest $req): int {}
 
-    public function draw(): imageObj {}
+    public function draw(): ?imageObj {}
 
-    public function drawLegend(int $scale_independent = 0): imageObj {}
+    public function drawLegend(int $scale_independent = 0): ?imageObj {}
 
-    public function drawReferenceMap(): imageObj {}
+    public function drawReferenceMap(): ?imageObj {}
 
-    public function drawScalebar(): imageObj {}
+    public function drawScalebar(): ?imageObj {}
 
     public function getLayer(int $i): ?layerObj {}
 
@@ -168,8 +172,10 @@ function msIO_resetHandlers(): void {}
 
 function msIO_stripStdoutBufferContentType(): ?string {}
 
-function msIO_getStdoutBufferString(): ?string {}
-
 function msIO_getStdoutBufferBytes(): string {}
 
-function msGetVersion(): string {}
+function msGetVersion(): ?string {}
+
+const MS_SUCCESS = 0;
+
+const MS_FAILURE = 1;

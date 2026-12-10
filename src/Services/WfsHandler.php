@@ -10,7 +10,6 @@ use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
-use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 
 final class WfsHandler implements OgcHandlerInterface
 {
@@ -54,25 +53,10 @@ final class WfsHandler implements OgcHandlerInterface
     private function dispatch(Request $request): Response
     {
         $map = (new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader)->getMapObj();
-        $owsRequest = $this->requestFactory->fromHttpRequest($request);
-
-        msIO_installStdoutToBuffer();
-
-        try {
-            $status = $map->OWSDispatch($owsRequest);
-        } catch (\Throwable $e) {
-            msIO_resetHandlers();
-
-            throw RenderException::fromMapScript($e->getMessage());
-        }
-
-        $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml';
-        $body = msIO_getStdoutBufferString();
-        msIO_resetHandlers();
-
-        if ($status === 1) { // MS_FAILURE
-            throw RenderException::fromMapScript((string) $body);
-        }
+        ['body' => $body, 'contentType' => $contentType] = OwsDispatcher::dispatch(
+            $map,
+            $this->requestFactory->fromHttpRequest($request),
+        );
 
         return new Response($body, 200, [
             'Content-Type' => $contentType,

@@ -10,7 +10,6 @@ use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
-use OfflineAgency\LaravelMapserver\Exceptions\RenderException;
 
 final class WmsHandler implements OgcHandlerInterface
 {
@@ -67,28 +66,10 @@ final class WmsHandler implements OgcHandlerInterface
 
         $loader = (new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader);
         $map = $loader->getMapObj();
-        $owsRequest = $this->requestFactory->fromHttpRequest($request);
-
-        msIO_installStdoutToBuffer();
-
-        try {
-            $status = $map->OWSDispatch($owsRequest);
-        } catch (\Throwable $e) {
-            msIO_resetHandlers();
-
-            throw RenderException::fromMapScript($e->getMessage());
-        }
-
-        $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml';
-        // WMS GetMap returns binary images (PNG/JPEG); getStdoutBufferString() would
-        // truncate at the first null byte. getStdoutBufferBytes() is binary-safe and
-        // also correct for the XML responses (GetCapabilities, exceptions).
-        $body = msIO_getStdoutBufferBytes();
-        msIO_resetHandlers();
-
-        if ($status === 1) { // MS_FAILURE
-            throw RenderException::fromMapScript((string) $body);
-        }
+        ['body' => $body, 'contentType' => $contentType] = OwsDispatcher::dispatch(
+            $map,
+            $this->requestFactory->fromHttpRequest($request),
+        );
 
         if ($cacheable) {
             $this->tileCache->put($request, $body, $contentType);
