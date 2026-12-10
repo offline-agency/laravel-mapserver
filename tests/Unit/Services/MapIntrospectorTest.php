@@ -59,7 +59,7 @@ it('returns classes for a known layer', function () {
 });
 
 it('throws LayerNotFoundException for an unknown layer in classes()', function () {
-    $this->introspector->classes('does_not_exist');
+    (void) $this->introspector->classes('does_not_exist');
 })->throws(LayerNotFoundException::class);
 
 it('info() returns an extent with sensible numeric bounds', function () {
@@ -103,7 +103,7 @@ it('classes() entries have non-null names', function () {
 
 it('classes() throws LayerNotFoundException with the layer name in the message', function () {
     try {
-        $this->introspector->classes('missing_layer');
+        (void) $this->introspector->classes('missing_layer');
         $this->fail('Expected LayerNotFoundException');
     } catch (LayerNotFoundException $e) {
         expect($e->getMessage())->toContain('missing_layer');

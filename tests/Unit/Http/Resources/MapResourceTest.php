@@ -43,7 +43,7 @@ it('preserves units across every MapUnit case', function (MapUnit $unit) {
         ->toBe($unit->value);
 })->with([
     MapUnit::Inches, MapUnit::Feet, MapUnit::Miles, MapUnit::Meters,
-    MapUnit::Kilometers, MapUnit::DD, MapUnit::Pixels, MapUnit::NauticalMiles,
+    MapUnit::Kilometers, MapUnit::DD, MapUnit::Pixels, MapUnit::Percentages, MapUnit::NauticalMiles,
 ]);
 
 it('forwards the extent array verbatim', function () {

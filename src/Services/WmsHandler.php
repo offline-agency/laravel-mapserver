@@ -69,22 +69,22 @@ final class WmsHandler implements OgcHandlerInterface
         $map = $loader->getMapObj();
         $owsRequest = $this->requestFactory->fromHttpRequest($request);
 
-        msIO_installStdoutToBuffer(); // @phpstan-ignore-line
+        msIO_installStdoutToBuffer();
 
         try {
-            $status = $map->OWSDispatch($owsRequest); // @phpstan-ignore-line
+            $status = $map->OWSDispatch($owsRequest);
         } catch (\Throwable $e) {
-            msIO_resetHandlers(); // @phpstan-ignore-line
+            msIO_resetHandlers();
 
             throw RenderException::fromMapScript($e->getMessage());
         }
 
-        $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml'; // @phpstan-ignore-line
+        $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml';
         // WMS GetMap returns binary images (PNG/JPEG); getStdoutBufferString() would
         // truncate at the first null byte. getStdoutBufferBytes() is binary-safe and
         // also correct for the XML responses (GetCapabilities, exceptions).
-        $body = msIO_getStdoutBufferBytes(); // @phpstan-ignore-line
-        msIO_resetHandlers(); // @phpstan-ignore-line
+        $body = msIO_getStdoutBufferBytes();
+        msIO_resetHandlers();
 
         if ($status === 1) { // MS_FAILURE
             throw RenderException::fromMapScript((string) $body);

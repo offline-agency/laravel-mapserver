@@ -8,23 +8,36 @@ it('has the correct number of cases', function () {
     expect(ConnectionType::cases())->toHaveCount(12);
 });
 
-it('converts to mapscript int and back', function (ConnectionType $type, int $expected) {
+it('converts to the MapServer 8 MS_CONNECTION_TYPE value and back', function (ConnectionType $type, int $expected) {
     expect($type->toMapScript())->toBe($expected);
     expect(ConnectionType::fromMapScript($expected))->toBe($type);
 })->with([
-    [ConnectionType::Local, 0],
-    [ConnectionType::SDE, 1],
-    [ConnectionType::OGR, 2],
-    [ConnectionType::WMS, 3],
-    [ConnectionType::OracleSpatial, 4],
-    [ConnectionType::WFS, 5],
-    [ConnectionType::PostGIS, 6],
-    [ConnectionType::Plugin, 7],
-    [ConnectionType::Union, 8],
-    [ConnectionType::Contour, 9],
-    [ConnectionType::KernelDensity, 10],
-    [ConnectionType::FlatGeobuf, 11],
+    'Local = MS_SHAPEFILE' => [ConnectionType::Local, 1],
+    'SDE = MS_UNUSED_2' => [ConnectionType::SDE, 3],
+    'OGR = MS_OGR' => [ConnectionType::OGR, 4],
+    'PostGIS = MS_POSTGIS' => [ConnectionType::PostGIS, 6],
+    'WMS = MS_WMS' => [ConnectionType::WMS, 7],
+    'OracleSpatial = MS_ORACLESPATIAL' => [ConnectionType::OracleSpatial, 8],
+    'WFS = MS_WFS' => [ConnectionType::WFS, 9],
+    'Plugin = MS_PLUGIN' => [ConnectionType::Plugin, 13],
+    'Union = MS_UNION' => [ConnectionType::Union, 14],
+    'Contour = MS_CONTOUR' => [ConnectionType::Contour, 16],
+    'KernelDensity = MS_KERNELDENSITY' => [ConnectionType::KernelDensity, 17],
+    'FlatGeobuf = MS_FLATGEOBUF' => [ConnectionType::FlatGeobuf, 19],
 ]);
+
+it('keeps PostGIS at 6, the e_conntype id Author stores (v0.0.7 compatibility)', function () {
+    expect(ConnectionType::PostGIS->toMapScript())->toBe(6)
+        ->and(ConnectionType::fromMapScript(6))->toBe(ConnectionType::PostGIS);
+});
+
+it('reads inline and tiled shapefile layers as Local', function (int $value) {
+    expect(ConnectionType::fromMapScript($value))->toBe(ConnectionType::Local);
+})->with(['MS_INLINE' => 0, 'MS_TILED_SHAPEFILE' => 2]);
+
+it('throws ValueError for connection types without a case', function (int $value) {
+    ConnectionType::fromMapScript($value);
+})->throws(ValueError::class)->with(['MS_UNUSED_1' => 5, 'MS_GRATICULE' => 10, 'MS_RASTER' => 12, 'MS_IDW' => 18]);
 
 it('throws ValueError for unknown mapscript value', function () {
     ConnectionType::fromMapScript(99);
@@ -45,11 +58,10 @@ it('tryFrom returns null for unknown string values', function () {
     expect(ConnectionType::tryFrom('mongodb'))->toBeNull();
 });
 
-it('mapscript IDs are contiguous integers starting at 0', function () {
+it('maps every case to a distinct MapScript value', function () {
     $ids = array_map(fn (ConnectionType $t) => $t->toMapScript(), ConnectionType::cases());
-    sort($ids);
 
-    expect($ids)->toBe(range(0, count(ConnectionType::cases()) - 1));
+    expect(array_unique($ids))->toHaveCount(count(ConnectionType::cases()));
 });
 
 it('every case has a non-empty string value', function (ConnectionType $type) {

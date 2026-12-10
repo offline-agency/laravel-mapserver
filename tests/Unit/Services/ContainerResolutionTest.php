@@ -55,12 +55,12 @@ it('resolved WfsHandler reports the WFS service', function () {
         ->toBe(OgcService::Wfs);
 });
 
-it('container resolves a fresh LayerManager instance per request', function () {
-    expect(app(LayerManager::class))->not->toBe(app(LayerManager::class));
+it('container resolves the LayerManager of the current connection, shared by the manager', function () {
+    expect(app(LayerManager::class))->toBe(app(LayerManager::class));
 });
 
-it('container resolves a fresh MapIntrospector instance per request', function () {
-    expect(app(MapIntrospector::class))->not->toBe(app(MapIntrospector::class));
+it('container resolves the MapIntrospector of the current connection, shared by the manager', function () {
+    expect(app(MapIntrospector::class))->toBe(app(MapIntrospector::class));
 });
 
 it('resolved LayerManager exposes a count via mapscript', function () {

@@ -56,19 +56,19 @@ final class WfsHandler implements OgcHandlerInterface
         $map = (new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader)->getMapObj();
         $owsRequest = $this->requestFactory->fromHttpRequest($request);
 
-        msIO_installStdoutToBuffer(); // @phpstan-ignore-line
+        msIO_installStdoutToBuffer();
 
         try {
-            $status = $map->OWSDispatch($owsRequest); // @phpstan-ignore-line
+            $status = $map->OWSDispatch($owsRequest);
         } catch (\Throwable $e) {
-            msIO_resetHandlers(); // @phpstan-ignore-line
+            msIO_resetHandlers();
 
             throw RenderException::fromMapScript($e->getMessage());
         }
 
-        $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml'; // @phpstan-ignore-line
-        $body = msIO_getStdoutBufferString(); // @phpstan-ignore-line
-        msIO_resetHandlers(); // @phpstan-ignore-line
+        $contentType = msIO_stripStdoutBufferContentType() ?: 'application/xml';
+        $body = msIO_getStdoutBufferString();
+        msIO_resetHandlers();
 
         if ($status === 1) { // MS_FAILURE
             throw RenderException::fromMapScript((string) $body);

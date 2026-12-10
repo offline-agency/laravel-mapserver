@@ -29,10 +29,10 @@ final class LayerManager implements LayerManagerInterface
     {
         $map = $this->loader->getMapObj();
         $layers = [];
-        $numLayers = (int) $map->numlayers; // @phpstan-ignore-line
+        $numLayers = (int) $map->numlayers;
 
         for ($i = 0; $i < $numLayers; $i++) {
-            $layer = $map->getLayer($i); // @phpstan-ignore-line
+            $layer = MapObjects::layer($map, $i);
             $layers[] = $this->buildLayerInfo($layer, $i);
         }
 
@@ -42,11 +42,11 @@ final class LayerManager implements LayerManagerInterface
     public function find(string $name): ?LayerInfo
     {
         $map = $this->loader->getMapObj();
-        $numLayers = (int) $map->numlayers; // @phpstan-ignore-line
+        $numLayers = (int) $map->numlayers;
 
         for ($i = 0; $i < $numLayers; $i++) {
-            $layer = $map->getLayer($i); // @phpstan-ignore-line
-            if ((string) $layer->name === $name) { // @phpstan-ignore-line
+            $layer = MapObjects::layer($map, $i);
+            if ((string) $layer->name === $name) {
                 return $this->buildLayerInfo($layer, $i);
             }
         }
@@ -71,7 +71,7 @@ final class LayerManager implements LayerManagerInterface
     public function enable(string ...$names): self
     {
         foreach ($names as $name) {
-            $this->getLayerObj($name)->status = 1; // @phpstan-ignore-line
+            $this->getLayerObj($name)->status = 1;
         }
 
         /** @var list<string> $namesList */
@@ -84,7 +84,7 @@ final class LayerManager implements LayerManagerInterface
     public function disable(string ...$names): self
     {
         foreach ($names as $name) {
-            $this->getLayerObj($name)->status = 0; // @phpstan-ignore-line
+            $this->getLayerObj($name)->status = 0;
         }
 
         /** @var list<string> $namesList */
@@ -97,8 +97,8 @@ final class LayerManager implements LayerManagerInterface
     public function toggle(string $name): self
     {
         $layer = $this->getLayerObj($name);
-        $currentStatus = (int) $layer->status; // @phpstan-ignore-line
-        $layer->status = ($currentStatus === 1 ? 0 : 1); // @phpstan-ignore-line
+        $currentStatus = (int) $layer->status;
+        $layer->status = ($currentStatus === 1 ? 0 : 1);
 
         LayerToggled::dispatch([$name], 'toggle');
 
@@ -107,21 +107,21 @@ final class LayerManager implements LayerManagerInterface
 
     public function setFilter(string $layerName, string $expression): self
     {
-        $this->getLayerObj($layerName)->setFilter($expression); // @phpstan-ignore-line
+        $this->getLayerObj($layerName)->setFilter($expression);
 
         return $this;
     }
 
     public function setData(string $layerName, string $data): self
     {
-        $this->getLayerObj($layerName)->data = $data; // @phpstan-ignore-line
+        $this->getLayerObj($layerName)->data = $data;
 
         return $this;
     }
 
     public function count(): int
     {
-        return (int) $this->loader->getMapObj()->numlayers; // @phpstan-ignore-line
+        return (int) $this->loader->getMapObj()->numlayers;
     }
 
     /**
@@ -130,11 +130,11 @@ final class LayerManager implements LayerManagerInterface
     private function getLayerObj(string $name): object
     {
         $map = $this->loader->getMapObj();
-        $numLayers = (int) $map->numlayers; // @phpstan-ignore-line
+        $numLayers = (int) $map->numlayers;
 
         for ($i = 0; $i < $numLayers; $i++) {
-            $layer = $map->getLayer($i); // @phpstan-ignore-line
-            if ((string) $layer->name === $name) { // @phpstan-ignore-line
+            $layer = MapObjects::layer($map, $i);
+            if ((string) $layer->name === $name) {
                 return $layer;
             }
         }
@@ -150,20 +150,20 @@ final class LayerManager implements LayerManagerInterface
      */
     private function buildLayerInfo(object $layer, int $index): LayerInfo
     {
-        $extent = $layer->extent; // @phpstan-ignore-line
+        $extent = $layer->extent;
         $bbox = null;
         if ($extent !== null) {
-            $minx = (float) $extent->minx; // @phpstan-ignore-line
-            $miny = (float) $extent->miny; // @phpstan-ignore-line
-            $maxx = (float) $extent->maxx; // @phpstan-ignore-line
-            $maxy = (float) $extent->maxy; // @phpstan-ignore-line
+            $minx = (float) $extent->minx;
+            $miny = (float) $extent->miny;
+            $maxx = (float) $extent->maxx;
+            $maxy = (float) $extent->maxy;
             $hasExtent = ($minx !== $maxx) || ($miny !== $maxy);
             if ($hasExtent) {
                 $bbox = BoundingBox::fromMapScript($extent);
             }
         }
 
-        $projString = (string) $layer->getProjection(); // @phpstan-ignore-line
+        $projString = (string) $layer->getProjection();
         $projection = null;
         if ($projString !== '') {
             try {
@@ -174,7 +174,7 @@ final class LayerManager implements LayerManagerInterface
         }
 
         $connectionType = null;
-        $connType = $layer->connectiontype; // @phpstan-ignore-line
+        $connType = $layer->connectiontype;
         if ($connType !== null) {
             try {
                 $connectionType = ConnectionType::fromMapScript((int) $connType);
@@ -183,28 +183,28 @@ final class LayerManager implements LayerManagerInterface
             }
         }
 
-        $connection = (string) ($layer->connection ?? ''); // @phpstan-ignore-line
-        $data = (string) ($layer->data ?? ''); // @phpstan-ignore-line
+        $connection = (string) ($layer->connection ?? '');
+        $data = (string) ($layer->data ?? '');
 
-        $opacity = (int) $layer->opacity; // @phpstan-ignore-line
-        $minScaleDenom = (float) $layer->minscaledenom; // @phpstan-ignore-line
-        $maxScaleDenom = (float) $layer->maxscaledenom; // @phpstan-ignore-line
-        $numClasses = (int) $layer->numclasses; // @phpstan-ignore-line
+        $opacity = $layer->getOpacity();
+        $minScaleDenom = (float) $layer->minscaledenom;
+        $maxScaleDenom = (float) $layer->maxscaledenom;
+        $numClasses = (int) $layer->numclasses;
 
         $metadata = [];
-        $metadataObj = $layer->metadata; // @phpstan-ignore-line
+        $metadataObj = $layer->metadata;
         if ($metadataObj !== null) {
-            $key = $metadataObj->nextKey(null); // @phpstan-ignore-line
+            $key = $metadataObj->nextKey(null);
             while ($key !== null && $key !== false) {
-                $metadata[(string) $key] = (string) $metadataObj->get($key); // @phpstan-ignore-line
-                $key = $metadataObj->nextKey($key); // @phpstan-ignore-line
+                $metadata[(string) $key] = (string) $metadataObj->get($key);
+                $key = $metadataObj->nextKey($key);
             }
         }
 
         return new LayerInfo(
-            name: (string) $layer->name, // @phpstan-ignore-line
-            type: LayerType::fromMapScript((int) $layer->type), // @phpstan-ignore-line
-            status: Status::fromMapScript((int) $layer->status), // @phpstan-ignore-line
+            name: (string) $layer->name,
+            type: LayerType::fromMapScript((int) $layer->type),
+            status: Status::fromMapScript((int) $layer->status),
             index: $index,
             connectionType: $connectionType,
             connection: $connection !== '' ? $connection : null,

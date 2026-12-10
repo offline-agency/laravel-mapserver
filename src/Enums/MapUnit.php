@@ -13,6 +13,7 @@ enum MapUnit: string
     case Kilometers = 'kilometers';
     case DD = 'dd';
     case Pixels = 'pixels';
+    case Percentages = 'percentages';
     case NauticalMiles = 'nauticalmiles';
 
     #[\NoDiscard]
@@ -26,7 +27,8 @@ enum MapUnit: string
             self::Kilometers => 4,
             self::DD => 5,
             self::Pixels => 6,
-            self::NauticalMiles => 7,
+            self::Percentages => 7,
+            self::NauticalMiles => 8,
         };
     }
 
@@ -40,7 +42,8 @@ enum MapUnit: string
             4 => self::Kilometers,
             5 => self::DD,
             6 => self::Pixels,
-            7 => self::NauticalMiles,
+            7 => self::Percentages,
+            8 => self::NauticalMiles,
             default => throw new \ValueError("Unknown MapScript map unit: {$value}"),
         };
     }

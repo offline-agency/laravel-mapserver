@@ -9,7 +9,10 @@ MAP
     NAME "scaled_layer"
     TYPE POLYGON
     STATUS ON
-    OPACITY 50
+    # MapServer 8 removed LAYER OPACITY; it lives in a COMPOSITE block.
+    COMPOSITE
+      OPACITY 50
+    END
     MINSCALEDENOM 1000
     MAXSCALEDENOM 1000000
     PROJECTION

@@ -32,7 +32,7 @@ final class MapFileLoader implements MapFileLoaderInterface
 
         try {
             /** @var \mapObj $map */
-            $map = new \mapObj($path); // @phpstan-ignore-line
+            $map = new \mapObj($path);
             $this->mapObj = $map;
             $this->mapFilePath = $path;
         } catch (\Throwable $e) {
@@ -80,11 +80,11 @@ final class MapFileLoader implements MapFileLoaderInterface
         }
 
         if (! empty($config['font_set']) && is_file($config['font_set'])) {
-            $this->mapObj->setFontSet($config['font_set']); // @phpstan-ignore-line
+            $this->mapObj->setFontSet($config['font_set']);
         }
 
         if (! empty($config['symbol_set']) && is_file($config['symbol_set'])) {
-            $this->mapObj->setSymbolSet($config['symbol_set']); // @phpstan-ignore-line
+            $this->mapObj->setSymbolSet($config['symbol_set']);
         }
 
         if (! empty($config['proj_path']) && is_dir($config['proj_path'])) {
@@ -92,7 +92,7 @@ final class MapFileLoader implements MapFileLoaderInterface
         }
 
         if (! empty($config['debug'])) {
-            $this->mapObj->debug = 5; // @phpstan-ignore-line (MS_DEBUGLEVEL_VVV)
+            $this->mapObj->debug = 5;
             $errorFile = ($config['temp_path'] ?? sys_get_temp_dir()).'/mapserver_errors.log';
             putenv("MS_ERRORFILE={$errorFile}");
         }

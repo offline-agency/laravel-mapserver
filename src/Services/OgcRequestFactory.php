@@ -10,23 +10,25 @@ final class OgcRequestFactory
 {
     /**
      * Create an OWSRequest from a Laravel HTTP request.
+     *
+     * @return \OWSRequest
      */
     #[\NoDiscard]
     public function fromHttpRequest(Request $request): object
     {
-        $owsRequest = new \OWSRequest; // @phpstan-ignore-line
+        $owsRequest = new \OWSRequest;
 
         foreach ($request->query() as $key => $value) {
             if (is_string($key) && is_string($value)) {
-                $owsRequest->setParameter($key, $value); // @phpstan-ignore-line
+                $owsRequest->setParameter($key, $value);
             }
         }
 
         if ($request->isMethod('POST')) {
             $content = $request->getContent();
             if ($content !== '') {
-                $owsRequest->postrequest = $content; // @phpstan-ignore-line
-                $owsRequest->type = 1; // MS_POST_REQUEST // @phpstan-ignore-line
+                $owsRequest->postrequest = $content;
+                $owsRequest->type = 1; // MS_POST_REQUEST
             }
         }
 

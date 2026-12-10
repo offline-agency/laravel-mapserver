@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OfflineAgency\LaravelMapserver;
 
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use OfflineAgency\LaravelMapserver\Console\InstallCommand;
 use OfflineAgency\LaravelMapserver\Console\ListLayersCommand;
@@ -27,50 +28,50 @@ final class MapServerServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/mapserver.php', 'mapserver');
 
-        $this->app->singleton(MapServerManager::class, function ($app) {
+        $this->app->singleton(MapServerManager::class, function (Application $app) {
             return new MapServerManager($app);
         });
 
         $this->app->alias(MapServerManager::class, 'mapserver');
 
-        $this->app->bind(MapFileLoaderInterface::class, function ($app) {
+        $this->app->bind(MapFileLoaderInterface::class, function (Application $app) {
             return $app->make(MapServerManager::class)->loader();
         });
 
-        $this->app->bind(MapRendererInterface::class, function ($app) {
+        $this->app->bind(MapRendererInterface::class, function (Application $app) {
             return $app->make(MapServerManager::class)->renderer();
         });
 
-        $this->app->bind(LayerManagerInterface::class, function ($app) {
+        $this->app->bind(LayerManagerInterface::class, function (Application $app) {
             return $app->make(MapServerManager::class)->layers();
         });
 
-        $this->app->bind(MapFileLoader::class, function ($app) {
+        $this->app->bind(MapFileLoader::class, function (Application $app) {
             /** @var MapFileLoaderInterface&MapFileLoader $loader */
             $loader = $app->make(MapServerManager::class)->loader();
 
             return $loader;
         });
 
-        $this->app->bind(MapRenderer::class, function ($app) {
+        $this->app->bind(MapRenderer::class, function (Application $app) {
             /** @var MapRendererInterface&MapRenderer $renderer */
             $renderer = $app->make(MapServerManager::class)->renderer();
 
             return $renderer;
         });
 
-        $this->app->bind(LayerManager::class, function ($app) {
+        $this->app->bind(LayerManager::class, function (Application $app) {
             /** @var LayerManagerInterface&LayerManager $layers */
             $layers = $app->make(MapServerManager::class)->layers();
 
             return $layers;
         });
 
-        $this->app->bind(MapIntrospectorInterface::class, function ($app) {
+        $this->app->bind(MapIntrospectorInterface::class, function (Application $app) {
             return $app->make(MapServerManager::class)->introspector();
         });
 
-        $this->app->bind(MapIntrospector::class, function ($app) {
+        $this->app->bind(MapIntrospector::class, function (Application $app) {
             /** @var MapIntrospectorInterface&MapIntrospector $introspector */
             $introspector = $app->make(MapServerManager::class)->introspector();
 
@@ -79,10 +80,11 @@ final class MapServerServiceProvider extends ServiceProvider
 
         $this->app->singleton(OgcRequestFactory::class);
 
-        $this->app->singleton(WmsGetMapTileCache::class, function ($app) {
+        $this->app->singleton(WmsGetMapTileCache::class, function (Application $app) {
             $defaultConnection = is_string(config('mapserver.default')) ? config('mapserver.default') : 'main';
             $cacheEnabled = config('mapserver.ogc.wms_tile_cache') ?? config("mapserver.maps.{$defaultConnection}.cache", false);
-            $ttl = (int) config("mapserver.maps.{$defaultConnection}.cache_ttl", 3600);
+            $configuredTtl = config("mapserver.maps.{$defaultConnection}.cache_ttl", 3600);
+            $ttl = is_numeric($configuredTtl) ? (int) $configuredTtl : 3600;
             /** @var list<int> $tileSizes */
             $tileSizes = config('mapserver.ogc.wms_tile_sizes', [512]);
 
@@ -94,7 +96,7 @@ final class MapServerServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->bind(WmsHandler::class, function ($app) {
+        $this->app->bind(WmsHandler::class, function (Application $app) {
             /** @var string $cacheControl */
             $cacheControl = config('mapserver.ogc.wms_tile_cache_control', 'public');
 
@@ -107,7 +109,7 @@ final class MapServerServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->bind(WfsHandler::class, function ($app) {
+        $this->app->bind(WfsHandler::class, function (Application $app) {
             return new WfsHandler(
                 $app->make(MapFileLoaderInterface::class),
                 $app->make(OgcRequestFactory::class),

@@ -57,6 +57,8 @@ describe('with api enabled', function () {
     });
 
     it('returns map info for a connection', function () {
+        config(['mapserver.maps.main.mapfile' => realpath(__DIR__.'/../../Fixtures/test.map')]);
+
         $response = $this->getJson('/mapserver/api/maps/main');
 
         $response->assertStatus(200)
@@ -67,6 +69,8 @@ describe('with api enabled', function () {
     );
 
     it('returns map metadata for a connection', function () {
+        config(['mapserver.maps.main.mapfile' => realpath(__DIR__.'/../../Fixtures/test.map')]);
+
         $response = $this->getJson('/mapserver/api/maps/main/metadata');
 
         $response->assertStatus(200)
@@ -77,6 +81,8 @@ describe('with api enabled', function () {
     );
 
     it('lists layers for a connection', function () {
+        config(['mapserver.maps.main.mapfile' => realpath(__DIR__.'/../../Fixtures/test.map')]);
+
         $response = $this->getJson('/mapserver/api/maps/main/layers');
 
         $response->assertStatus(200)

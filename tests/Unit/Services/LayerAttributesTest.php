@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use OfflineAgency\LaravelMapserver\Data\BoundingBox;
 use OfflineAgency\LaravelMapserver\Data\LayerInfo;
+use OfflineAgency\LaravelMapserver\Enums\ConnectionType;
 use OfflineAgency\LaravelMapserver\Enums\LayerType;
 use OfflineAgency\LaravelMapserver\Enums\Status;
 use OfflineAgency\LaravelMapserver\Services\LayerManager;
@@ -119,8 +119,8 @@ it('toggle on a STATUS OFF layer turns it on', function () {
     expect($this->manager->findOrFail('bare_layer')->status)->toBe(Status::On);
 });
 
-it('opacity is null for a layer without explicit OPACITY', function () {
-    expect($this->manager->findOrFail('bare_layer')->opacity)->toBeNull();
+it('opacity is 100 (opaque) for a layer without a COMPOSITE OPACITY', function () {
+    expect($this->manager->findOrFail('bare_layer')->opacity)->toBe(100);
 });
 
 it('numClasses reflects the number of CLASS blocks in the fixture', function () {
@@ -201,12 +201,12 @@ it('toArray on a Line layer reports type=line', function () {
     expect($this->manager->findOrFail('bare_layer')->toArray()['type'])->toBe('line');
 });
 
-it('FEATURE-only layers have no connection or data', function () {
+it('FEATURE-only layers have no connection or data and read as Local (MS_INLINE)', function () {
     foreach (['scaled_layer', 'bare_layer'] as $name) {
         $layer = $this->manager->findOrFail($name);
         expect($layer->connection)->toBeNull()
             ->and($layer->data)->toBeNull()
-            ->and($layer->connectionType)->toBeNull();
+            ->and($layer->connectionType)->toBe(ConnectionType::Local);
     }
 });
 
@@ -215,12 +215,12 @@ it('FEATURE-only layer toArray serializes connection-related keys as null', func
 
     expect($array['connection'])->toBeNull()
         ->and($array['data'])->toBeNull()
-        ->and($array['connectionType'])->toBeNull();
+        ->and($array['connectionType'])->toBe('local');
 });
 
-it('LayerInfo for a FEATURE-only polygon has a computed extent', function () {
-    expect($this->manager->findOrFail('scaled_layer')->extent)
-        ->toBeInstanceOf(BoundingBox::class);
+it('LayerInfo reports no extent for a FEATURE-only layer without EXTENT', function () {
+    // The declared EXTENT is reported; it is not computed from the features.
+    expect($this->manager->findOrFail('scaled_layer')->extent)->toBeNull();
 });
 
 it('setFilter on bare_layer keeps it chainable', function () {

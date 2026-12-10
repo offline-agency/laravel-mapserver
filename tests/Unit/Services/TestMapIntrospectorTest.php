@@ -53,9 +53,9 @@ it('classes() returns the default class for the test_layer', function () {
         ->and($classes->first()->name)->toBe('default');
 });
 
-it('LayerManager::find on the test fixture surfaces extent metadata', function () {
-    expect($this->manager->findOrFail('test_layer')->extent)
-        ->toBeInstanceOf(BoundingBox::class);
+it('LayerManager::find reports no extent for a layer without EXTENT', function () {
+    // MapServer leaves an unset layer extent at -1,-1,-1,-1
+    expect($this->manager->findOrFail('test_layer')->extent)->toBeNull();
 });
 
 it('MapInfo and LayerManager agree on the test fixture layer count', function () {

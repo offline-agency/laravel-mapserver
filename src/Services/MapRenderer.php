@@ -36,8 +36,8 @@ final class MapRenderer implements MapRendererInterface
     {
         $map = $this->loader->getMapObj();
 
-        $activeWidth = $width ?? $this->width ?? (int) $map->width; // @phpstan-ignore-line
-        $activeHeight = $height ?? $this->height ?? (int) $map->height; // @phpstan-ignore-line
+        $activeWidth = $width ?? $this->width ?? (int) $map->width;
+        $activeHeight = $height ?? $this->height ?? (int) $map->height;
 
         $activeExtent = $extent ?? $this->extent;
         $activeFormat = $this->format;
@@ -58,19 +58,19 @@ final class MapRenderer implements MapRendererInterface
      */
     private function executeRender(object $map, int $width, int $height, ?BoundingBox $extent, ?OutputFormatType $format): MapImage
     {
-        $map->width = $width; // @phpstan-ignore-line
-        $map->height = $height; // @phpstan-ignore-line
+        $map->width = $width;
+        $map->height = $height;
 
         if ($extent !== null) {
-            $map->setExtent($extent->minX, $extent->minY, $extent->maxX, $extent->maxY); // @phpstan-ignore-line
+            $map->setExtent($extent->minX, $extent->minY, $extent->maxX, $extent->maxY);
         }
 
         if ($this->projection !== null) {
-            $map->setProjection($this->projection->toMapScriptString()); // @phpstan-ignore-line
+            $map->setProjection($this->projection->toMapScriptString());
         }
 
         if ($format !== null) {
-            $map->selectOutputFormat($format->value); // @phpstan-ignore-line
+            $map->selectOutputFormat($format->value);
         }
 
         $start = microtime(true);
@@ -87,26 +87,26 @@ final class MapRenderer implements MapRendererInterface
         $map = $this->loader->getMapObj();
         $mapFilePath = $this->loader->getMapFilePath() ?? '[unknown]';
 
-        $targetLayer = $map->getLayerByName($layerName); // @phpstan-ignore-line
+        $targetLayer = $map->getLayerByName($layerName);
         if ($targetLayer === null || $targetLayer === false) {
             throw LayerNotFoundException::forName($layerName, $mapFilePath);
         }
 
         $layerStatuses = [];
-        $numLayers = (int) $map->numlayers; // @phpstan-ignore-line
+        $numLayers = (int) $map->numlayers;
         for ($i = 0; $i < $numLayers; $i++) {
-            $layer = $map->getLayer($i); // @phpstan-ignore-line
-            $layerStatuses[$i] = (int) $layer->status; // @phpstan-ignore-line
-            $layer->status = 0; // @phpstan-ignore-line
+            $layer = MapObjects::layer($map, $i);
+            $layerStatuses[$i] = (int) $layer->status;
+            $layer->status = 0;
         }
 
-        $targetLayer->status = 1; // @phpstan-ignore-line
+        $targetLayer->status = 1;
 
         try {
             $result = $this->render($extent);
         } finally {
             for ($i = 0; $i < $numLayers; $i++) {
-                $map->getLayer($i)->status = $layerStatuses[$i]; // @phpstan-ignore-line
+                MapObjects::layer($map, $i)->status = $layerStatuses[$i];
             }
         }
 
@@ -151,7 +151,7 @@ final class MapRenderer implements MapRendererInterface
         $map = $this->loader->getMapObj();
 
         try {
-            $imageObj = $map->drawLegend(); // @phpstan-ignore-line
+            $imageObj = $map->drawLegend();
         } catch (\Throwable $e) {
             throw RenderException::fromMapScript($e->getMessage());
         }
@@ -168,7 +168,7 @@ final class MapRenderer implements MapRendererInterface
         $map = $this->loader->getMapObj();
 
         try {
-            $imageObj = $map->drawScalebar(); // @phpstan-ignore-line
+            $imageObj = $map->drawScalebar();
         } catch (\Throwable $e) {
             throw RenderException::fromMapScript($e->getMessage());
         }
@@ -185,7 +185,7 @@ final class MapRenderer implements MapRendererInterface
         $map = $this->loader->getMapObj();
 
         try {
-            $imageObj = $map->drawReferenceMap(); // @phpstan-ignore-line
+            $imageObj = $map->drawReferenceMap();
         } catch (\Throwable $e) {
             throw RenderException::fromMapScript($e->getMessage());
         }
@@ -200,7 +200,7 @@ final class MapRenderer implements MapRendererInterface
     public function getExtent(): BoundingBox
     {
         $map = $this->loader->getMapObj();
-        $extent = $map->extent; // @phpstan-ignore-line
+        $extent = $map->extent;
 
         return BoundingBox::fromMapScript($extent);
     }
@@ -240,7 +240,7 @@ final class MapRenderer implements MapRendererInterface
     private function drawMap(object $map, int $width, int $height, ?OutputFormatType $format): MapImage
     {
         try {
-            $imageObj = $map->draw(); // @phpstan-ignore-line
+            $imageObj = $map->draw();
         } catch (\Throwable $e) {
             throw RenderException::fromMapScript($e->getMessage());
         }
@@ -263,17 +263,17 @@ final class MapRenderer implements MapRendererInterface
         ?int $height = null,
         ?OutputFormatType $format = null,
     ): MapImage {
-        $bytes = $imageObj->getBytes(); // @phpstan-ignore-line
-        $outputFormat = $map->outputformat; // @phpstan-ignore-line
-        $mimeType = (string) ($outputFormat->mimetype ?? 'image/png'); // @phpstan-ignore-line
+        $bytes = $imageObj->getBytes();
+        $outputFormat = $map->outputformat;
+        $mimeType = (string) ($outputFormat->mimetype ?? 'image/png');
 
-        $resolvedFormat = $format ?? $this->resolveFormat((string) ($outputFormat->name ?? 'png')); // @phpstan-ignore-line
+        $resolvedFormat = $format ?? $this->resolveFormat((string) ($outputFormat->name ?? 'png'));
 
         return new MapImage(
             bytes: (string) $bytes,
             format: $resolvedFormat,
-            width: $width ?? (int) $map->width, // @phpstan-ignore-line
-            height: $height ?? (int) $map->height, // @phpstan-ignore-line
+            width: $width ?? (int) $map->width,
+            height: $height ?? (int) $map->height,
             mimeType: $mimeType,
         );
     }
@@ -308,11 +308,11 @@ final class MapRenderer implements MapRendererInterface
             'proj:'.($this->projection !== null ? $this->projection->definition : 'default'),
         ];
 
-        $numLayers = (int) $map->numlayers; // @phpstan-ignore-line
+        $numLayers = (int) $map->numlayers;
         $layerStates = [];
         for ($i = 0; $i < $numLayers; $i++) {
-            $layer = $map->getLayer($i); // @phpstan-ignore-line
-            $layerStates[] = (string) $layer->name.':'.$layer->status; // @phpstan-ignore-line
+            $layer = MapObjects::layer($map, $i);
+            $layerStates[] = (string) $layer->name.':'.$layer->status;
         }
         $parts[] = 'layers:'.implode(';', $layerStates);
 

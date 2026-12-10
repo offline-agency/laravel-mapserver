@@ -52,7 +52,7 @@ it('MapIntrospector::metadata returns an array (possibly empty) on the minimal m
 });
 
 it('MapIntrospector::classes throws LayerNotFoundException on the minimal map', function () {
-    (new MapIntrospector($this->loader))->classes('whatever');
+    (void) (new MapIntrospector($this->loader))->classes('whatever');
 })->throws(LayerNotFoundException::class);
 
 it('MapIntrospector::info reports the configured 256x256 size for the minimal map', function () {
