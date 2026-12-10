@@ -21,15 +21,6 @@ beforeEach(function () {
     $this->handler = new WfsHandler($this->loader, new OgcRequestFactory);
 });
 
-it('declares resolveLoader() once', function () {
-    $methods = array_filter(
-        (new ReflectionClass(WfsHandler::class))->getMethods(),
-        static fn (ReflectionMethod $method): bool => $method->getName() === 'resolveLoader',
-    );
-
-    expect($methods)->toHaveCount(1);
-});
-
 it('serves WFS GetCapabilities through the handler', function () {
     $response = $this->handler->handleRequest(Request::create('/wfs', 'GET', [
         'SERVICE' => 'WFS', 'REQUEST' => 'GetCapabilities', 'VERSION' => '2.0.0',
@@ -57,18 +48,32 @@ it('serves WFS GetFeature through the handler', function () {
 });
 
 it('serves a mapfile named by map= from inside the mapfile root, and falls back to the default loader outside it', function () {
-    config(['mapserver.paths.mapfile_root' => realpath(__DIR__.'/../Fixtures')]);
+    $handler = new WfsHandler($this->loader, new OgcRequestFactory, (string) realpath(__DIR__.'/../Fixtures'));
     $named = realpath(__DIR__.'/../Fixtures/wfs-features.map');
 
-    $inside = $this->handler->handleRequest(Request::create('/wfs', 'GET', [
+    $inside = $handler->handleRequest(Request::create('/wfs', 'GET', [
         'map' => $named, 'SERVICE' => 'WFS', 'VERSION' => '1.1.0', 'REQUEST' => 'GetFeature', 'TYPENAME' => 'points',
     ]));
     // /etc/hosts does not end in .map and is outside the root: the default loader (wms.map, no "points" layer) answers
-    $outside = $this->handler->handleRequest(Request::create('/wfs', 'GET', [
+    $outside = $handler->handleRequest(Request::create('/wfs', 'GET', [
         'map' => '/etc/hosts', 'SERVICE' => 'WFS', 'REQUEST' => 'GetCapabilities',
     ]));
 
     expect((string) $inside->getContent())->toContain('FeatureCollection')
         ->and((string) $outside->getContent())->toContain('WFS_Capabilities')
         ->and((string) $outside->getContent())->not->toContain('points');
+});
+
+it('receives the mapfile root from mapserver.paths.mapfile_root through the container', function () {
+    config([
+        'mapserver.paths.mapfile_root' => realpath(__DIR__.'/../Fixtures'),
+        'mapserver.maps.main.mapfile' => realpath(__DIR__.'/../Fixtures/wms.map'),
+    ]);
+
+    $response = app(WfsHandler::class)->handleRequest(Request::create('/wfs', 'GET', [
+        'map' => realpath(__DIR__.'/../Fixtures/wfs-features.map'),
+        'SERVICE' => 'WFS', 'VERSION' => '1.1.0', 'REQUEST' => 'GetFeature', 'TYPENAME' => 'points',
+    ]));
+
+    expect((string) $response->getContent())->toContain('FeatureCollection');
 });
