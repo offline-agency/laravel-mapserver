@@ -6,7 +6,8 @@
 #
 # Usage:
 #   docker build -t laravel-mapserver .                              # PHP 8.5
-#   docker build --build-arg PHP_VERSION=8.6 --build-arg PHP_VARIANT=nts -t laravel-mapserver .
+#   docker build --build-arg PHP_VERSION=8.6 --build-arg PHP_VARIANT=nts \
+#     --build-arg SWIG_REF=788dabc1561374369585b93362bcf8a8f774b97d -t laravel-mapserver .
 #   docker compose run --rm test
 ###############################################################################
 
@@ -18,6 +19,9 @@ ARG PHP_VARIANT=cli
 FROM php:${PHP_VERSION}-${PHP_VARIANT}
 
 ARG MAPSERVER_VERSION=rel-8-4-0
+# Required for PHP 8.6: no released SWIG generates PHP 8.6 compatible code yet
+# (swig/swig master, "[PHP] Update generated code for PHP 8.6").
+ARG SWIG_REF=
 # krakjoe/pcov master after PR #134 ("Fix build with PHP 8.6"); no release yet.
 ARG PCOV_COMMIT=3795c08561d69ca7f55f693492de59a65a6a182d
 
@@ -29,8 +33,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     unzip \
     swig \
-    # PHP extensions required by the dev dependencies (filament -> ext-intl)
+    # SWIG from source (PHP 8.6, see SWIG_REF)
+    autoconf \
+    automake \
+    bison \
+    libpcre2-dev \
+    # PHP extensions: intl (filament), mbstring (not built into the 8.6 nts image)
     libicu-dev \
+    libonig-dev \
     # GIS / spatial libraries
     libgdal-dev \
     libproj-dev \
@@ -55,7 +65,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Coverage driver. PECL is no longer shipped with the 8.6 images, and neither
 # PCOV 1.0.12 nor Xdebug 3.5.3 build against PHP 8.6: PCOV is built from a
 # pinned commit that contains the PHP 8.6 fix.
-RUN docker-php-ext-install -j"$(nproc)" intl \
+RUN docker-php-ext-install -j"$(nproc)" intl mbstring \
     && git clone --quiet https://github.com/krakjoe/pcov.git /tmp/pcov \
     && cd /tmp/pcov && git checkout --quiet "${PCOV_COMMIT}" \
     && phpize && ./configure --enable-pcov && make -j"$(nproc)" && make install \
@@ -64,7 +74,7 @@ RUN docker-php-ext-install -j"$(nproc)" intl \
 
 COPY scripts/ci/build-mapserver.sh scripts/ci/check-mapscript.sh /usr/local/bin/
 
-RUN MAPSERVER_VERSION="${MAPSERVER_VERSION}" build-mapserver.sh \
+RUN MAPSERVER_VERSION="${MAPSERVER_VERSION}" SWIG_REF="${SWIG_REF}" build-mapserver.sh \
     && echo "extension=php_mapscriptng.so" > /usr/local/etc/php/conf.d/mapscript.ini \
     && check-mapscript.sh
 

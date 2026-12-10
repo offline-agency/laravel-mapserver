@@ -22,7 +22,7 @@ if (! extension_loaded("mapscript")) {
 }
 $ext = new ReflectionExtension("mapscript");
 printf("PHP              : %s (%s, %s)\n", PHP_VERSION, PHP_ZTS ? "ZTS" : "NTS", PHP_OS_FAMILY."/".php_uname("m"));
-printf("PHP API          : %s\n", PHP_EXTENSION_DIR);
+printf("extension dir    : %s\n", PHP_EXTENSION_DIR);
 printf("mapscript module : %s\n", $ext->getVersion() ?: "n/a");
 printf("MapServer        : %s (MS_VERSION_NUM %d)\n", MS_VERSION, MS_VERSION_NUM);
 printf("msGetVersion()   : %s\n", msGetVersion());
