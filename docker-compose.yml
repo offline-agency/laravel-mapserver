@@ -11,7 +11,9 @@ services:
       - .:/app
       - composer-cache:/root/.composer/cache
     working_dir: /app
-    command: composer test
+    # A fresh checkout has no vendor/ directory: install dependencies first,
+    # otherwise `composer test` fails with "pest: not found" (exit 127).
+    command: sh -c "composer install --no-interaction --prefer-dist --no-progress && composer test"
     environment:
       - COMPOSER_ALLOW_SUPERUSER=1
 
