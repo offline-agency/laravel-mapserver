@@ -141,11 +141,22 @@ jobs:
             printf '%-32s %s\n' "$package" "$(composer show "$package" 2>/dev/null | sed -n 's/^versions : \* //p' || true)"
           done
 
-      - name: Why Pest 5 is not installed on this row
+      # A dry run of the solver shows the conflict itself; `composer why-not`
+      # cannot, because the rejected Pest is not installed on these rows.
+      - name: Show why Pest 5 (and on the runtime row Pest 4) cannot be installed
         if: matrix.suite != 'Pest 5'
         run: |
-          composer why-not pestphp/pest 5.4.0 || true
-          if [ "${{ matrix.suite }}" = runtime ]; then composer why-not pestphp/pest 4.7.8 || true; fi
+          show_conflict() {
+            echo "### composer require --dev --dry-run -W $*"
+            if composer require --dev --dry-run -W --no-interaction --no-progress "$@" > /tmp/solver.log 2>&1; then
+              echo "unexpectedly installable"; return 1
+            fi
+            grep -E 'Problem|requires (php|symfony/process|phpunit/phpunit|brianium/paratest)' /tmp/solver.log | sort -u | head -n 20
+          }
+          show_conflict pestphp/pest:^5.4 pestphp/pest-plugin-laravel:^5.0 pestphp/pest-plugin-arch:^5.0 pestphp/pest-plugin-type-coverage:^5.1
+          if [ "${{ matrix.suite }}" = runtime ]; then
+            show_conflict pestphp/pest:^4.7 pestphp/pest-plugin-laravel:^4.1 pestphp/pest-plugin-arch:^4.0 pestphp/pest-plugin-type-coverage:^4.0
+          fi
 
       - name: Run tests in parallel with 100% line coverage
         if: matrix.suite != 'runtime'
