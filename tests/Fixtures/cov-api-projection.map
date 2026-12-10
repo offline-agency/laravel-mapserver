@@ -1,0 +1,33 @@
+# Map and layer projections written without a recognised prefix (MapScript
+# reports them as "+datum=WGS84 +proj=longlat"), plus a layer whose
+# connection type (UVRASTER) has no ConnectionType case.
+MAP
+  NAME "cov_projection"
+  SIZE 32 32
+  EXTENT 0 0 32 32
+  UNITS METERS
+  IMAGETYPE "png"
+
+  OUTPUTFORMAT
+    NAME "png"
+    DRIVER "AGG/PNG"
+    MIMETYPE "image/png"
+    IMAGEMODE RGB
+    EXTENSION "png"
+  END
+  PROJECTION
+    "datum=WGS84"
+    "proj=longlat"
+  END
+
+  LAYER
+    NAME "uvraster"
+    TYPE POINT
+    STATUS ON
+    CONNECTIONTYPE UVRASTER
+    PROJECTION
+      "datum=WGS84"
+      "proj=longlat"
+    END
+  END
+END
