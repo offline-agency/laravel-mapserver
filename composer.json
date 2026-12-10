@@ -65,7 +65,7 @@
     "scripts": {
         "format": "pint",
         "format-check": "pint --test",
-        "analyse": "phpstan analyse --memory-limit=512M",
+        "analyse": "phpstan analyse --memory-limit=1G",
         "test": "pest",
         "test-coverage": "pest --coverage",
         "test-type-coverage": "pest --type-coverage",

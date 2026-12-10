@@ -1,3 +1,14 @@
+# Changelog
+
+From the release after v0.0.7, releases are cut by the `release` job of
+`.github/workflows/ci.yml` (`offline-agency/conventional-release-action`)
+on pushes to `main`, only after every CI job passed on that commit. The
+release notes are published on the
+[GitHub Releases](https://github.com/offline-agency/laravel-mapserver/releases)
+page; this file is no longer updated by the release process. Commits that
+are only `docs`, `test`, `ci`, `chore`, `style` or `build` do not produce a
+release.
+
 ## v0.0.7 (2026-07-02)
 
 ### [0.0.7](https://github.com/offline-agency/laravel-mapserver/compare/v0.0.6...v0.0.7) (2026-07-02)
