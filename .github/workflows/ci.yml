@@ -2,35 +2,91 @@ name: CI
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded pull request runs are cancelled; pushes to main never are, so a
+  # release always waits for the full run of the SHA it publishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MAPSERVER_VERSION: rel-8-4-0
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  pint:
+    name: Pint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Check code style
+        run: vendor/bin/pint --test
+
+  larastan:
+    name: Larastan (level 10)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run Larastan
+        run: vendor/bin/phpstan analyse --configuration=phpstan.neon --no-progress --memory-limit=1G
+
+  tests:
+    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.5']
-        laravel: ['12.*', '13.*']
+        php: ['8.5', '8.6']
+        laravel: ['12', '13']
         include:
-          - laravel: '12.*'
-            testbench: '10.*'
-          - laravel: '13.*'
-            testbench: '11.*'
-
-    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+          - laravel: '12'
+            framework: '^12.25'
+            testbench: '^10.13'
+          - laravel: '13'
+            framework: '^13.35'
+            testbench: '^11.3'
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, mbstring
+          extensions: curl, mbstring, intl
           coverage: xdebug
-          tools: composer
+          tools: composer:v2
 
       - name: Install MapServer build dependencies
         run: |
@@ -42,88 +98,90 @@ jobs:
             libcurl4-openssl-dev libxml2-dev libxslt1-dev \
             libfcgi-dev protobuf-c-compiler libprotobuf-c-dev
 
-      - name: Cache MapServer install
-        id: mapserver-cache
-        uses: actions/cache@v4
-        with:
-          path: /tmp/mapserver-install
-          key: mapserver-rel-8-4-0-php-${{ matrix.php }}-${{ runner.os }}-v1
+      # Deliberately uncached: every run proves the native build from scratch
+      # against the PHP that setup-php installed for this job.
+      - name: Build MapServer and the PHP MapScript binding
+        run: SUDO=sudo scripts/ci/build-mapserver.sh
 
-      - name: Build MapServer with PHP MapScript bindings
-        if: steps.mapserver-cache.outputs.cache-hit != 'true'
-        env:
-          MAPSERVER_VERSION: rel-8-4-0
+      - name: Enable the MapScript extension and check its ABI
         run: |
-          git clone --depth 1 --branch "$MAPSERVER_VERSION" \
-            https://github.com/MapServer/MapServer.git /tmp/mapserver
-          cd /tmp/mapserver
-          mkdir build && cd build
-          cmake \
-            -DCMAKE_INSTALL_PREFIX=/tmp/mapserver-install \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DWITH_PHPNG=ON -DWITH_PHP=ON \
-            -DWITH_GDAL=ON -DWITH_PROJ=ON -DWITH_GEOS=ON \
-            -DWITH_CAIRO=ON -DWITH_RSVG=ON -DWITH_PROTOBUFC=ON \
-            -DWITH_WMS=ON -DWITH_WFS=ON -DWITH_WCS=ON \
-            -DWITH_SOS=OFF -DWITH_PYTHON=OFF -DWITH_JAVA=OFF \
-            -DWITH_THREAD_SAFETY=OFF \
-            ..
-          make -j"$(nproc)"
-          make install
+          echo "extension=php_mapscriptng.so" | sudo tee "$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')/99-mapscript.ini"
+          scripts/ci/check-mapscript.sh
 
-      - name: Enable MapScript PHP extension
+      - name: Resolve dependencies for Laravel ${{ matrix.laravel }}
         run: |
-          sudo cp -rn /tmp/mapserver-install/. /usr/local/ || true
-          sudo ldconfig
-          PHP_EXT_DIR=$(php -r 'echo ini_get("extension_dir");')
-          MAPSCRIPT_SO=$(find /tmp/mapserver-install /usr/local/lib -name '*mapscript*.so' -type f 2>/dev/null | head -1)
-          if [ -z "$MAPSCRIPT_SO" ]; then
-            echo "MapScript .so not found"; exit 1
-          fi
-          sudo cp "$MAPSCRIPT_SO" "$PHP_EXT_DIR/"
-          BASENAME=$(basename "$MAPSCRIPT_SO")
-          PHP_INI=$(php -r 'echo php_ini_loaded_file();')
-          echo "extension=$BASENAME" | sudo tee -a "$PHP_INI"
-          php -m | grep -i mapscript
-
-      - name: Install dependencies
-        run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" --no-update --no-interaction
+          composer require "laravel/framework:${{ matrix.framework }}" --no-update --no-interaction
           composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
-          composer update --prefer-dist --no-interaction
+          composer update --prefer-dist --no-interaction --no-progress --with-all-dependencies
 
-      - name: Check code style
-        run: ./vendor/bin/pint --test
+      - name: Print the resolved versions
+        run: |
+          php -v
+          composer --version
+          composer show laravel/framework orchestra/testbench orchestra/testbench-core \
+            pestphp/pest pestphp/pest-plugin-laravel pestphp/pest-plugin-arch \
+            phpunit/phpunit brianium/paratest nunomaduro/collision larastan/larastan \
+            | grep -E '^(name|versions)'
 
-      - name: Run PHPStan
-        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+      - name: Run tests in parallel with 100% line coverage
+        run: |
+          vendor/bin/pest --parallel --processes=2 \
+            --coverage --min=100 --coverage-clover=build/coverage/clover.xml
 
-      - name: Run tests
-        run: ./vendor/bin/pest --colors=always --coverage --min=60 --coverage-clover=coverage.xml
+      - name: Check the exact Clover counters
+        run: php scripts/ci/check-clover.php build/coverage/clover.xml src
 
-      - name: Upload coverage artifact
-        if: matrix.laravel == '12.*'
+      - name: Run the parallel suite a second time (isolation)
+        run: vendor/bin/pest --parallel --processes=4
+
+      - name: Upload the Clover report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-report
-          path: coverage.xml
+          name: clover-php${{ matrix.php }}-laravel${{ matrix.laravel }}
+          path: build/coverage/clover.xml
+          if-no-files-found: error
 
-      - name: Upload coverage to Codecov
-        if: matrix.laravel == '12.*'
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.xml
-          flags: unittests
-          name: php-${{ matrix.php }}-laravel-${{ matrix.laravel }}
-          fail_ci_if_error: false
-
-  integration:
-    runs-on: ubuntu-latest
+  docker:
     name: Integration (Docker + MapScript)
-
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Build and run tests with MapScript
-        run: docker compose run --rm test
+      - name: Build the dev image from an empty cache (PHP 8.6 NTS)
+        env:
+          PHP_VERSION: '8.6'
+          PHP_VARIANT: nts
+        run: docker compose build --no-cache test
+
+      - name: Run the suite with coverage inside the container
+        env:
+          PHP_VERSION: '8.6'
+          PHP_VARIANT: nts
+        run: |
+          docker compose run --rm test sh -c '
+            check-mapscript.sh &&
+            composer update --prefer-dist --no-interaction --no-progress &&
+            vendor/bin/pest --parallel --processes=2 --coverage --min=100 --coverage-clover=build/coverage/clover.xml &&
+            php scripts/ci/check-clover.php build/coverage/clover.xml src
+          '
+
+  release:
+    name: Release
+    needs: [pint, larastan, tests, docker]
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: conventional-release-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - id: release
+        uses: offline-agency/conventional-release-action@v1
+
+      - name: Report the outcome
+        run: echo "result=${{ steps.release.outputs.result }} tag=${{ steps.release.outputs.tag }} - ${{ steps.release.outputs.message }}"

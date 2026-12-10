@@ -7,6 +7,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # PHP_VERSION=8.6 needs PHP_VARIANT=nts (see Dockerfile)
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+        PHP_VARIANT: ${PHP_VARIANT:-cli}
+    image: laravel-mapserver-dev:${PHP_VERSION:-8.5}
     volumes:
       - .:/app
       - composer-cache:/root/.composer/cache
@@ -25,6 +30,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # PHP_VERSION=8.6 needs PHP_VARIANT=nts (see Dockerfile)
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+        PHP_VARIANT: ${PHP_VARIANT:-cli}
+    image: laravel-mapserver-dev:${PHP_VERSION:-8.5}
     volumes:
       - .:/app
       - composer-cache:/root/.composer/cache
