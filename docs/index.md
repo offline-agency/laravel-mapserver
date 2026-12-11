@@ -7,7 +7,7 @@ panel — all from idiomatic, strongly-typed PHP.
 
 ## Highlights
 
-- PHP 8.5 + Laravel 12/13.
+- PHP 8.5/8.6 + Laravel 12/13.
 - Wraps MapScript 8.4+ behind DTOs, enums, contracts and services — no raw
   `mapObj` escapes the package.
 - REST API: list connections, inspect layers, render images, toggle layer
@@ -15,7 +15,7 @@ panel — all from idiomatic, strongly-typed PHP.
 - OGC: drop-in WMS/WFS endpoints backed by MapServer's `OWSDispatch`.
 - Filament 5 plugin with a Map Viewer page and three widgets.
 - Termwind Artisan output and a one-shot `mapserver:install` command.
-- Fully covered by Pest 3, PHPStan level 9, Pint, and CI on Laravel 12/13.
+- CI on PHP 8.5/8.6 and Laravel 12/13 with a native MapServer build: Pest in parallel with 100% line coverage, Larastan level 10, Pint.
 
 ## Quick install
 

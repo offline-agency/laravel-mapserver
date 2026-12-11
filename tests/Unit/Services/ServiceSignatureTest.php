@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Services\LayerManager;
-use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
 use OfflineAgency\LaravelMapserver\Services\OgcRequestFactory;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
@@ -144,13 +144,13 @@ it('targeted services share the canonical Services namespace', function (string 
     WfsHandler::class,
 ]);
 
-it('OGC handler constructors reject any extra positional parameters at the type level', function (string $class) {
+it('OGC handler constructors take the loader contract and the request factory first', function (string $class) {
     $params = (new ReflectionClass($class))->getConstructor()->getParameters();
 
-    expect($params)->toHaveCount(2);
-    // First param: MapFileLoader, second: OgcRequestFactory.
-    expect((string) $params[0]->getType())->toBe(MapFileLoader::class)
-        ->and((string) $params[1]->getType())->toBe(OgcRequestFactory::class);
+    expect((string) $params[0]->getType())->toBe(MapFileLoaderInterface::class)
+        ->and((string) $params[1]->getType())->toBe(OgcRequestFactory::class)
+        ->and(end($params)->getName())->toBe('mapfileRoot')
+        ->and(end($params)->getDefaultValue())->toBeNull();
 })->with([WmsHandler::class, WfsHandler::class]);
 
 it('LayerManager and MapIntrospector implementations match their interface parameter names', function (string $impl, string $interface) {

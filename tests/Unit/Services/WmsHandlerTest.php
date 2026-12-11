@@ -9,6 +9,7 @@ use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Events\OgcRequestHandled;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\OgcRequestFactory;
+use OfflineAgency\LaravelMapserver\Services\WmsGetMapTileCache;
 use OfflineAgency\LaravelMapserver\Services\WmsHandler;
 
 beforeEach(function () {
@@ -19,7 +20,7 @@ beforeEach(function () {
     $this->loader = new MapFileLoader;
     $this->loader->load(__DIR__.'/../../Fixtures/wms.map');
     $this->factory = new OgcRequestFactory;
-    $this->handler = new WmsHandler($this->loader, $this->factory);
+    $this->handler = new WmsHandler($this->loader, $this->factory, new WmsGetMapTileCache($this->loader, false, 3600, [512]));
 });
 
 it('handles a GetCapabilities request', function () {

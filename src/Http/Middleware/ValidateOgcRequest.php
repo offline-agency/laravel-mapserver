@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class ValidateOgcRequest
 {
+    /**
+     * @param  Closure(Request): Response  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $service = strtoupper((string) $request->query('SERVICE', ''));

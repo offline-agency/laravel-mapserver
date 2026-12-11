@@ -101,6 +101,11 @@ final readonly class BoundingBox
      */
     public function applyTo(object $rect): void
     {
-        $rect->setExtent($this->minX, $this->minY, $this->maxX, $this->maxY);
+        // The SWIG rectObj (MapServer 8) exposes its bounds as properties and
+        // has no setExtent() method.
+        $rect->minx = $this->minX;
+        $rect->miny = $this->minY;
+        $rect->maxx = $this->maxX;
+        $rect->maxy = $this->maxY;
     }
 }

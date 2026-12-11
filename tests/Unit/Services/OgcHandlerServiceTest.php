@@ -6,12 +6,15 @@ use OfflineAgency\LaravelMapserver\Enums\OgcService;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\OgcRequestFactory;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
+use OfflineAgency\LaravelMapserver\Services\WmsGetMapTileCache;
 use OfflineAgency\LaravelMapserver\Services\WmsHandler;
 
 it('WmsHandler reports WMS as its OGC service', function () {
+    $loader = new MapFileLoader;
     $handler = new WmsHandler(
-        new MapFileLoader,
+        $loader,
         new OgcRequestFactory,
+        new WmsGetMapTileCache($loader, false, 3600, [512]),
     );
 
     expect($handler->service())->toBe(OgcService::Wms);
@@ -47,6 +50,8 @@ it('handler classes accept loader and factory through their constructor', functi
 
     expect($wmsCtor)->not->toBeNull()
         ->and($wfsCtor)->not->toBeNull()
-        ->and($wmsCtor->getParameters())->toHaveCount(2)
-        ->and($wfsCtor->getParameters())->toHaveCount(2);
+        ->and($wmsCtor->getParameters())->toHaveCount(5)
+        ->and($wmsCtor->getNumberOfRequiredParameters())->toBe(3)
+        ->and($wfsCtor->getParameters())->toHaveCount(3)
+        ->and($wfsCtor->getNumberOfRequiredParameters())->toBe(2);
 });

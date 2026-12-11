@@ -1,0 +1,187 @@
+<?php
+
+/*
+ * PHPStan stubs for the MapServer 8.4 PHP MapScript binding (SWIG, PHPNG,
+ * php_mapscriptng.so), limited to the surface this package uses.
+ *
+ * Sources: MapServer rel-8-4-0 src/mapscript/swiginc/*.i (methods) and
+ * src/mapserver.h, src/cgiutil.h (struct fields exposed as properties).
+ * tests/Native/MapScriptBindingTest.php checks every class, method and
+ * function declared here against the extension loaded at test time.
+ *
+ * SWIG maps C `char *` fields to string|null and C NULL object returns to
+ * null; MapServer errors are raised as PHP exceptions by the binding.
+ */
+
+class rectObj
+{
+    public float $minx;
+
+    public float $miny;
+
+    public float $maxx;
+
+    public float $maxy;
+}
+
+class hashTableObj
+{
+    // SWIG optional arguments have no PHP default value; '' stands in for it.
+    public function get(string $key, string $default_value = ''): ?string {}
+
+    // Called without an argument it returns the first key.
+    public function nextKey(string $prevkey = ''): ?string {}
+}
+
+class webObj
+{
+    public hashTableObj $metadata;
+}
+
+class outputFormatObj
+{
+    public ?string $name;
+
+    public ?string $mimetype;
+
+    public ?string $extension;
+
+    public int $imagemode;
+}
+
+class imageObj
+{
+    public int $width;
+
+    public int $height;
+
+    public function getBytes(): string {}
+}
+
+class classObj
+{
+    public ?string $name;
+
+    public float $minscaledenom;
+
+    public float $maxscaledenom;
+
+    public function getExpressionString(): ?string {}
+}
+
+class layerObj
+{
+    public ?string $name;
+
+    public int $status;
+
+    public int $type;
+
+    public int $connectiontype;
+
+    public ?string $connection;
+
+    public ?string $data;
+
+    public rectObj $extent;
+
+    public float $minscaledenom;
+
+    public float $maxscaledenom;
+
+    public int $numclasses;
+
+    public hashTableObj $metadata;
+
+    public function getClass(int $i): ?classObj {}
+
+    public function getOpacity(): int {}
+
+    public function getProjection(): ?string {}
+
+    public function setFilter(string $filter): int {}
+}
+
+class OWSRequest
+{
+    public ?string $postrequest;
+
+    public int $type;
+
+    public function __construct() {}
+
+    public function setParameter(string $name, string $value): void {}
+}
+
+class configObj
+{
+}
+
+class mapObj
+{
+    public ?string $name;
+
+    public int $width;
+
+    public int $height;
+
+    public int $units;
+
+    public int $numlayers;
+
+    public int $numoutputformats;
+
+    public int $debug;
+
+    public ?string $imagetype;
+
+    public rectObj $extent;
+
+    public outputFormatObj $outputformat;
+
+    public webObj $web;
+
+    public function __construct(string $filename = '', ?configObj $config = null) {}
+
+    public function OWSDispatch(OWSRequest $req): int {}
+
+    public function draw(): ?imageObj {}
+
+    public function drawLegend(int $scale_independent = 0): ?imageObj {}
+
+    public function drawReferenceMap(): ?imageObj {}
+
+    public function drawScalebar(): ?imageObj {}
+
+    public function getLayer(int $i): ?layerObj {}
+
+    public function getLayerByName(string $name): ?layerObj {}
+
+    public function getOutputFormat(int $i): ?outputFormatObj {}
+
+    public function getProjection(): ?string {}
+
+    public function selectOutputFormat(string $imagetype): void {}
+
+    public function setExtent(float $minx, float $miny, float $maxx, float $maxy): int {}
+
+    public function setFontSet(string $filename): int {}
+
+    public function setProjection(string $proj4): int {}
+
+    public function setSymbolSet(string $szFileName): int {}
+}
+
+function msio_installstdouttobuffer(): void {}
+
+function msio_resethandlers(): void {}
+
+function msio_stripstdoutbuffercontenttype(): ?string {}
+
+function msio_getstdoutbufferbytes(): string {}
+
+function msgetversion(): ?string {}
+
+const MS_SUCCESS = 0;
+
+const MS_FAILURE = 1;

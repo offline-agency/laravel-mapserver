@@ -154,13 +154,25 @@ it('produces an empty LAYERS= parameter when no layers are set', function () {
     expect($url)->toMatch('/LAYERS=(&|$)/');
 });
 
-it('legacy format ID 4 resolves to GIF', function () {
+it('legacy format ID 4 ("PNG 8 bit") resolves to PNG8', function () {
     $url = WmsUrlBuilder::make('https://map.example.com/wms')
         ->layers(['layer1'])
         ->formatFromLegacyId(4)
         ->getMap();
 
-    expect($url)->toContain('FORMAT=image%2Fgif');
+    expect($url)->toContain('FORMAT=image%2Fpng8');
+});
+
+it('legacy version ID 3 (1.1.1) builds a 1.1.1 request with SRS', function () {
+    $url = WmsUrlBuilder::make('https://map.example.com/wms')
+        ->layers(['layer1'])
+        ->srid(3857)
+        ->versionFromLegacyId(3)
+        ->getMap();
+
+    expect($url)->toContain('VERSION=1.1.1')
+        ->toContain('SRS=EPSG%3A3857')
+        ->not->toContain('CRS=');
 });
 
 it('legacy format ID 2 resolves to PNG8', function () {

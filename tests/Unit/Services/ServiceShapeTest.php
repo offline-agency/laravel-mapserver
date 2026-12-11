@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use OfflineAgency\LaravelMapserver\Contracts\LayerManagerInterface;
+use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 use OfflineAgency\LaravelMapserver\Contracts\MapIntrospectorInterface;
 use OfflineAgency\LaravelMapserver\Contracts\OgcHandlerInterface;
 use OfflineAgency\LaravelMapserver\Data\LayerInfo;
@@ -144,10 +145,12 @@ it('the OGC handlers keep their dispatch method private', function () {
 });
 
 it('the OGC handlers take loader and request factory through their constructor', function () {
-    foreach ([WmsHandler::class, WfsHandler::class] as $class) {
+    foreach ([WmsHandler::class => 5, WfsHandler::class => 3] as $class => $count) {
         $ctor = (new ReflectionClass($class))->getConstructor();
         expect($ctor)->not->toBeNull()
-            ->and($ctor->getParameters())->toHaveCount(2);
+            ->and($ctor->getParameters())->toHaveCount($count)
+            ->and((string) $ctor->getParameters()[0]->getType())->toBe(MapFileLoaderInterface::class)
+            ->and((string) $ctor->getParameters()[1]->getType())->toBe(OgcRequestFactory::class);
     }
 });
 
@@ -284,8 +287,6 @@ it('targeted services have exactly the required constructor parameter count', fu
 })->with([
     'LayerManager has 1 required param' => [LayerManager::class, 1],
     'MapIntrospector has 1 required param' => [MapIntrospector::class, 1],
-    'WmsHandler has 2 required params' => [WmsHandler::class, 2],
-    'WfsHandler has 2 required params' => [WfsHandler::class, 2],
 ]);
 
 it('LayerManager interface methods are all implemented', function () {
@@ -342,7 +343,7 @@ it('OGC handler loader property is private readonly typed to MapFileLoader', fun
 
     expect($property->isPrivate())->toBeTrue()
         ->and($property->isReadOnly())->toBeTrue()
-        ->and((string) $property->getType())->toBe(MapFileLoader::class);
+        ->and((string) $property->getType())->toBe(MapFileLoaderInterface::class);
 })->with([WmsHandler::class, WfsHandler::class]);
 
 it('OGC handler requestFactory property is private readonly typed to OgcRequestFactory', function (string $class) {

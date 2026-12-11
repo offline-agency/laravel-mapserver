@@ -4,18 +4,11 @@ includes:
 parameters:
     paths:
         - src/
-    level: 9
-    reportUnmatchedIgnoredErrors: false
+    level: 10
     treatPhpDocTypesAsCertain: false
-    ignoreErrors:
-        - '#Class \\mapObj not found#'
-        - '#Class \\layerObj not found#'
-        - '#Class \\imageObj not found#'
-        - '#Class \\rectObj not found#'
-        - '#Class \\OWSRequest not found#'
-        - '#Class \\outputFormatObj not found#'
-        - '#Function ms_newMapObjFromString not found#'
-        - '#Function msIO_installStdoutToBuffer not found#'
-        - '#Function msIO_getStdoutBufferString not found#'
-        - '#Function msIO_stripStdoutBufferContentType not found#'
-        - '#Function msIO_resetHandlers not found#'
+    # Declarations of the SWIG MapScript binding (php_mapscriptng.so), checked
+    # against the loaded extension by tests/Native/MapScriptBindingTest.php.
+    # scanFiles (not stubFiles) so that they replace the phpstorm-stubs that
+    # PHPStan bundles for the old, pre-SWIG php_mapscript extension.
+    scanFiles:
+        - stubs/mapscript.stub

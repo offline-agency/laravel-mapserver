@@ -14,16 +14,18 @@ enum WmsImageFormat: string
     /**
      * Resolve a WMS image format from a legacy integer ID.
      *
-     * Legacy Author e_outputformat ids (partial): 1 = PNG, 2 = PNG8, 3 = JPEG, 4 = GIF,
-     * 7 = "AGG Q" (quantized 8-bit PNG), 9 = "AGG PNG" (same quantized intent).
-     * Unknown IDs default to PNG.
+     * Legacy GisClient/Author e_outputformat ids: 1 = "AGG PNG 24 bit",
+     * 2 = "AGG PNG" (PC256), 3 = "AGG JPG", 4 = "PNG 8 bit" (PC256),
+     * 5 = "PNG 24 bit", 6 = "PNG 32 bit Trasp", 7 = "AGG Q" (quantized 8-bit),
+     * 9 = "AGG PNG" (quantized). Palette/quantized formats resolve to PNG8, the
+     * JPEG one to JPEG, the others (and unknown IDs) to PNG. MapServer 8 has no
+     * GIF output, so no legacy ID maps to GIF.
      */
     public static function fromLegacyId(int $id): self
     {
         return match ($id) {
-            2, 7, 9 => self::Png8,
+            2, 4, 7, 9 => self::Png8,
             3 => self::Jpeg,
-            4 => self::Gif,
             default => self::Png,
         };
     }

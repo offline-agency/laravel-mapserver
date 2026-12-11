@@ -7,6 +7,7 @@ namespace OfflineAgency\LaravelMapserver\Filament\Widgets;
 use Filament\Widgets\Widget;
 use Illuminate\Contracts\View\View;
 use OfflineAgency\LaravelMapserver\MapServerManager;
+use OfflineAgency\LaravelMapserver\Services\MapScriptExtension;
 
 final class MapPreviewWidget extends Widget
 {
@@ -31,7 +32,7 @@ final class MapPreviewWidget extends Widget
         return [
             'connection' => $connection,
             'mapfile' => is_string($mapfile) ? $mapfile : null,
-            'extension' => extension_loaded('mapscript'),
+            'extension' => app(MapScriptExtension::class)->isLoaded(),
         ];
     }
 }

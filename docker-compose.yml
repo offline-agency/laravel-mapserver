@@ -7,11 +7,19 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # PHP_VERSION=8.6 needs PHP_VARIANT=nts (see Dockerfile)
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+        PHP_VARIANT: ${PHP_VARIANT:-cli}
+        SWIG_REF: ${SWIG_REF:-}
+    image: laravel-mapserver-dev:${PHP_VERSION:-8.5}
     volumes:
       - .:/app
       - composer-cache:/root/.composer/cache
     working_dir: /app
-    command: composer test
+    # A fresh checkout has no vendor/ directory: install dependencies first,
+    # otherwise `composer test` fails with "pest: not found" (exit 127).
+    command: sh -c "composer install --no-interaction --prefer-dist --no-progress && composer test"
     environment:
       - COMPOSER_ALLOW_SUPERUSER=1
 
@@ -23,6 +31,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # PHP_VERSION=8.6 needs PHP_VARIANT=nts (see Dockerfile)
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+        PHP_VARIANT: ${PHP_VARIANT:-cli}
+        SWIG_REF: ${SWIG_REF:-}
+    image: laravel-mapserver-dev:${PHP_VERSION:-8.5}
     volumes:
       - .:/app
       - composer-cache:/root/.composer/cache

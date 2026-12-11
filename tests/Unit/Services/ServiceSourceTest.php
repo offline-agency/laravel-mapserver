@@ -5,6 +5,7 @@ declare(strict_types=1);
 use OfflineAgency\LaravelMapserver\Services\LayerManager;
 use OfflineAgency\LaravelMapserver\Services\MapFileLoader;
 use OfflineAgency\LaravelMapserver\Services\MapIntrospector;
+use OfflineAgency\LaravelMapserver\Services\OwsDispatcher;
 use OfflineAgency\LaravelMapserver\Services\WfsHandler;
 use OfflineAgency\LaravelMapserver\Services\WmsHandler;
 
@@ -97,19 +98,17 @@ it('every targeted Service class file uses declare(strict_types=1)', function (s
     expect(strpos($source, 'declare(strict_types=1);'))->not->toBeFalse();
 })->with(TARGET_SERVICE_CLASSES);
 
-it('targeted OGC handlers reference msIO_resetHandlers for buffer hygiene', function (string $class) {
+it('targeted OGC handlers dispatch through the shared OwsDispatcher', function (string $class) {
     $file = (new ReflectionClass($class))->getFileName();
-    $source = (string) file_get_contents($file);
 
-    expect($source)->toContain('msIO_resetHandlers');
+    expect((string) file_get_contents($file))->toContain('OwsDispatcher::dispatch(');
 })->with([WmsHandler::class, WfsHandler::class]);
 
-it('targeted OGC handlers reference RenderException for error mapping', function (string $class) {
-    $file = (new ReflectionClass($class))->getFileName();
-    $source = (string) file_get_contents($file);
+it('OwsDispatcher maps MapServer failures to RenderException', function () {
+    $source = (string) file_get_contents((string) (new ReflectionClass(OwsDispatcher::class))->getFileName());
 
-    expect($source)->toContain('RenderException');
-})->with([WmsHandler::class, WfsHandler::class]);
+    expect($source)->toContain('RenderException::fromMapScript');
+});
 
 it('LayerManager source references LayerNotFoundException', function () {
     $file = (new ReflectionClass(LayerManager::class))->getFileName();
@@ -137,14 +136,13 @@ it('LayerManager dispatches LayerToggled', function () {
     expect((string) file_get_contents($file))->toContain('LayerToggled::dispatch');
 });
 
-it('targeted OGC handlers install and reset msIO stdout buffers', function (string $class) {
-    $file = (new ReflectionClass($class))->getFileName();
-    $source = (string) file_get_contents($file);
+it('OwsDispatcher installs the msIO stdout buffer and always resets it', function () {
+    $source = (string) file_get_contents((string) (new ReflectionClass(OwsDispatcher::class))->getFileName());
 
-    expect($source)->toContain('msIO_installStdoutToBuffer')
-        ->and($source)->toContain('msIO_getStdoutBufferString')
-        ->and($source)->toContain('msIO_resetHandlers');
-})->with([WmsHandler::class, WfsHandler::class]);
+    expect($source)->toContain('msio_installstdouttobuffer')
+        ->and($source)->toContain('msio_getstdoutbufferbytes(')
+        ->and($source)->toMatch('/finally \{\s*msio_resethandlers\(\);/');
+});
 
 it('LayerManager and MapIntrospector source files declare a final class', function (string $class) {
     $file = (new ReflectionClass($class))->getFileName();
@@ -297,8 +295,8 @@ it('targeted services do not use Storage or File facades', function (string $cla
     $source = (string) file_get_contents($file);
 
     expect($source)
-        ->not->toContain('Storage::')
-        ->not->toContain('File::');
+        ->not->toMatch('/(?<!\w)Storage::/')
+        ->not->toMatch('/(?<!\w)File::/');
 })->with(TARGET_SERVICE_CLASSES);
 
 it('targeted services do not access env() or config() inline', function (string $class) {

@@ -30,7 +30,7 @@ final class MapIntrospector implements MapIntrospectorInterface
         try {
             $map = $this->loader->getMapObj();
 
-            $projString = (string) $map->getProjection(); // @phpstan-ignore-line
+            $projString = (string) $map->getProjection();
             $projection = null;
             if ($projString !== '') {
                 try {
@@ -41,17 +41,15 @@ final class MapIntrospector implements MapIntrospectorInterface
             }
 
             return new MapInfo(
-                name: (string) $map->name, // @phpstan-ignore-line
-                width: (int) $map->width, // @phpstan-ignore-line
-                height: (int) $map->height, // @phpstan-ignore-line
-                extent: BoundingBox::fromMapScript($map->extent), // @phpstan-ignore-line
+                name: (string) $map->name,
+                width: (int) $map->width,
+                height: (int) $map->height,
+                extent: BoundingBox::fromMapScript($map->extent),
                 projection: $projection,
-                units: MapUnit::fromMapScript((int) $map->units), // @phpstan-ignore-line
-                imageType: (string) $map->imagetype, // @phpstan-ignore-line
-                layerCount: (int) $map->numlayers, // @phpstan-ignore-line
+                units: MapUnit::fromMapScript((int) $map->units),
+                imageType: (string) $map->imagetype,
+                layerCount: (int) $map->numlayers,
             );
-        } catch (IntrospectionException $e) {
-            throw $e;
         } catch (\Throwable $e) {
             throw IntrospectionException::fromMapScript($e->getMessage());
         }
@@ -65,7 +63,7 @@ final class MapIntrospector implements MapIntrospectorInterface
     {
         try {
             $map = $this->loader->getMapObj();
-            $metadataObj = $map->web->metadata; // @phpstan-ignore-line
+            $metadataObj = $map->web->metadata;
 
             return $this->iterateHashTable($metadataObj);
         } catch (\Throwable $e) {
@@ -82,14 +80,14 @@ final class MapIntrospector implements MapIntrospectorInterface
         try {
             $map = $this->loader->getMapObj();
             $formats = [];
-            $count = (int) $map->numoutputformats; // @phpstan-ignore-line
+            $count = (int) $map->numoutputformats;
 
             for ($i = 0; $i < $count; $i++) {
-                $format = $map->getOutputFormat($i); // @phpstan-ignore-line
-                $name = (string) $format->name; // @phpstan-ignore-line
-                $mimeType = (string) $format->mimetype; // @phpstan-ignore-line
-                $extension = (string) $format->extension; // @phpstan-ignore-line
-                $imageMode = (int) $format->imagemode; // @phpstan-ignore-line
+                $format = MapObjects::outputFormat($map, $i);
+                $name = (string) $format->name;
+                $mimeType = (string) $format->mimetype;
+                $extension = (string) $format->extension;
+                $imageMode = (int) $format->imagemode;
 
                 $type = OutputFormatType::tryFrom(strtolower($name));
                 $mode = null;
@@ -110,8 +108,6 @@ final class MapIntrospector implements MapIntrospectorInterface
             }
 
             return new Collection($formats);
-        } catch (IntrospectionException $e) {
-            throw $e;
         } catch (\Throwable $e) {
             throw IntrospectionException::fromMapScript($e->getMessage());
         }
@@ -125,7 +121,7 @@ final class MapIntrospector implements MapIntrospectorInterface
     {
         try {
             $map = $this->loader->getMapObj();
-            $layer = $map->getLayerByName($layerName); // @phpstan-ignore-line
+            $layer = $map->getLayerByName($layerName);
 
             if ($layer === null || $layer === false) {
                 throw LayerNotFoundException::forName(
@@ -135,16 +131,16 @@ final class MapIntrospector implements MapIntrospectorInterface
             }
 
             $classes = [];
-            $numClasses = (int) $layer->numclasses; // @phpstan-ignore-line
+            $numClasses = (int) $layer->numclasses;
 
             for ($i = 0; $i < $numClasses; $i++) {
-                $classObj = $layer->getClass($i); // @phpstan-ignore-line
-                $expression = (string) $classObj->getExpressionString(); // @phpstan-ignore-line
-                $minScale = (float) $classObj->minscaledenom; // @phpstan-ignore-line
-                $maxScale = (float) $classObj->maxscaledenom; // @phpstan-ignore-line
+                $classObj = MapObjects::layerClass($layer, $i);
+                $expression = (string) $classObj->getExpressionString();
+                $minScale = (float) $classObj->minscaledenom;
+                $maxScale = (float) $classObj->maxscaledenom;
 
                 $classes[] = new ClassInfo(
-                    name: (string) $classObj->name, // @phpstan-ignore-line
+                    name: (string) $classObj->name,
                     index: $i,
                     expression: $expression !== '' ? $expression : null,
                     minScaleDenom: $minScale > 0 ? $minScale : null,
@@ -167,11 +163,11 @@ final class MapIntrospector implements MapIntrospectorInterface
     private function iterateHashTable(object $hashTable): array
     {
         $result = [];
-        $key = $hashTable->nextKey(null); // @phpstan-ignore-line
+        $key = $hashTable->nextKey();
 
         while ($key !== null && $key !== false) {
-            $result[(string) $key] = (string) $hashTable->get($key); // @phpstan-ignore-line
-            $key = $hashTable->nextKey($key); // @phpstan-ignore-line
+            $result[(string) $key] = (string) $hashTable->get($key);
+            $key = $hashTable->nextKey($key);
         }
 
         return $result;

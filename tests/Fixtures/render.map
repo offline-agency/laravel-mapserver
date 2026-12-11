@@ -1,0 +1,42 @@
+# Deterministic rendering fixture: 64x48 RGB PNG, white background, the left
+# half filled with pure red (no antialiasing, no outline).
+MAP
+  NAME "render"
+  STATUS ON
+  SIZE 64 48
+  EXTENT 0 0 64 48
+  UNITS METERS
+  IMAGECOLOR 255 255 255
+  IMAGETYPE "png24"
+
+  OUTPUTFORMAT
+    NAME "png24"
+    DRIVER "AGG/PNG"
+    MIMETYPE "image/png"
+    IMAGEMODE RGB
+    EXTENSION "png"
+  END
+
+  LAYER
+    NAME "left_half"
+    TYPE POLYGON
+    STATUS ON
+    EXTENT 0 0 32 48
+    FEATURE
+      POINTS
+        0 0
+        0 48
+        32 48
+        32 0
+        0 0
+      END
+    END
+    CLASS
+      NAME "red"
+      STYLE
+        COLOR 255 0 0
+        ANTIALIAS FALSE
+      END
+    END
+  END
+END

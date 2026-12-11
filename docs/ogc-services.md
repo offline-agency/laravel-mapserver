@@ -49,3 +49,41 @@ request type (e.g. `GETCAPABILITIES`) and duration in milliseconds.
 The MapServer `msIO_*` buffer functions use **global state** and are not
 thread-safe. Do not run the OGC handlers under Swoole/Octane/FrankenPHP
 in multi-worker mode.
+
+## URL builders
+
+`WmsUrlBuilder` and `WmtsUrlBuilder` build client-side URLs for a WMS/WMTS
+endpoint (this package's or an external one). A base URL may already carry a
+query string, e.g. an access token: parameters are appended with `&`.
+
+```php
+use OfflineAgency\LaravelMapserver\WmsUrlBuilder;
+use OfflineAgency\LaravelMapserver\WmtsUrlBuilder;
+
+$tile = WmsUrlBuilder::make('https://maps.example.com/wms?_t=token')
+    ->layers(['roads'])
+    ->srid(3857)
+    ->versionFromLegacyId(3)   // GisClient e_wmsversion: 1-3 -> 1.1.1, 4 -> 1.3.0
+    ->formatFromLegacyId(4)    // GisClient e_outputformat: 4 "PNG 8 bit" -> image/png8
+    ->getMap();                // BBOX={bbox-epsg-3857}, URL-encoded
+
+$wmts = WmtsUrlBuilder::make('https://tiles.example.com/wmts')
+    ->layer('ortho')
+    ->getTileTemplate(restful: false); // literal {z}/{x}/{y}
+```
+
+Things the server side must provide:
+
+- `image/png8` (legacy format IDs 2, 4, 7, 9) is not a MapServer built-in
+  MIME type. The mapfile needs an output format with that MIME type, e.g.
+  `OUTPUTFORMAT NAME "png8" DRIVER "AGG/PNG8" MIMETYPE "image/png8" IMAGEMODE PC256 END`;
+  otherwise MapServer answers `Unsupported output format (image/png8)`.
+- `getMap()` sends `STYLES` only when `styles()` was called, and
+  `getLegendGraphic()` does not send `SLD_VERSION`. MapServer requires
+  `STYLES` on GetMap and `SLD_VERSION` on a WMS 1.3.0 GetLegendGraphic, so
+  add them (`STYLES=`, `SLD_VERSION=1.1.0`) where the URL is used or proxied.
+  This is the v0.0.7 behaviour, kept because existing consumers append these
+  parameters themselves.
+
+`tests/Native/WmsBuilderDispatchTest.php` sends the builder's URLs for every
+legacy format and version ID to MapServer.

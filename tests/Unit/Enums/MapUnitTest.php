@@ -5,7 +5,7 @@ declare(strict_types=1);
 use OfflineAgency\LaravelMapserver\Enums\MapUnit;
 
 it('has the correct number of cases', function () {
-    expect(MapUnit::cases())->toHaveCount(8);
+    expect(MapUnit::cases())->toHaveCount(9);
 });
 
 it('converts to mapscript int and back', function (MapUnit $unit, int $expected) {
@@ -19,7 +19,8 @@ it('converts to mapscript int and back', function (MapUnit $unit, int $expected)
     [MapUnit::Kilometers, 4],
     [MapUnit::DD, 5],
     [MapUnit::Pixels, 6],
-    [MapUnit::NauticalMiles, 7],
+    [MapUnit::Percentages, 7],
+    [MapUnit::NauticalMiles, 8],
 ]);
 
 it('throws ValueError for unknown mapscript value', function () {
@@ -36,6 +37,7 @@ it('can be created from a string value', function (string $value, MapUnit $expec
     ['kilometers', MapUnit::Kilometers],
     ['dd', MapUnit::DD],
     ['pixels', MapUnit::Pixels],
+    ['percentages', MapUnit::Percentages],
     ['nauticalmiles', MapUnit::NauticalMiles],
 ]);
 

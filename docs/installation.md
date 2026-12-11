@@ -4,9 +4,9 @@
 
 | Component  | Version             |
 |------------|---------------------|
-| PHP        | ^8.5                |
-| Laravel    | ^12.0 \| ^13.0      |
-| MapServer  | 8.4+ with SWIG `php_mapscript` |
+| PHP        | ^8.5 (CI: 8.5 and 8.6, NTS) |
+| Laravel    | ^12.0 \| ^13.0 (CI: both) |
+| MapServer  | 8.4 with the SWIG PHP binding `php_mapscriptng.so`, built against the PHP you run |
 | Composer   | 2.x                 |
 | Filament   | ^5.0 (optional, for admin plugin) |
 

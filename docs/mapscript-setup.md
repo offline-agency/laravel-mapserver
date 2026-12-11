@@ -9,6 +9,8 @@ This guide covers how to install and configure the PHP MapScript extension (`php
 - [Ubuntu / Debian](#ubuntu--debian)
 - [macOS](#macos)
 - [Compile from Source](#compile-from-source)
+- [PHP 8.6](#php-86)
+- [What CI builds](#what-ci-builds)
 - [Verification](#verification)
 - [Laravel Configuration](#laravel-configuration)
 - [Environment Variables](#environment-variables)
@@ -24,9 +26,9 @@ MapServer exposes its functionality to PHP through **SWIG-generated bindings**. 
 
 | Component     | Version    |
 |---------------|------------|
-| PHP           | ^8.5       |
-| MapServer     | 8.4+       |
-| SWIG          | 4.0+ (4.3+ recommended) |
+| PHP           | ^8.5 (NTS) |
+| MapServer     | 8.4 (CI builds `rel-8-4-0`) |
+| SWIG          | 4.0+ for PHP 8.5; master for PHP 8.6 (see [PHP 8.6](#php-86)) |
 | GDAL          | 3.0+       |
 | PROJ          | 6.0+       |
 
@@ -296,6 +298,58 @@ sudo systemctl restart php8.5-fpm
 ```bash
 rm -rf /tmp/mapserver
 ```
+
+The CMake install step writes the extension into `php-config --extension-dir`
+(a system directory, hence `sudo`), whatever `CMAKE_INSTALL_PREFIX` says.
+Pass `-DPHP_CONFIG_EXECUTABLE=$(command -v php-config)` when several PHP
+versions are installed, so the binding is built for the PHP you run. An
+extension built for another PHP API version (`php -i | grep 'PHP API'`) or
+thread-safety mode does not load.
+
+`scripts/ci/build-mapserver.sh` runs these steps (and the SWIG build below);
+`scripts/ci/check-mapscript.sh` fails if PHP prints any startup error and
+reports the PHP API, the extension path, `MS_VERSION` and the linked
+libraries.
+
+---
+
+## PHP 8.6
+
+No released SWIG (up to 4.5.1) generates code that compiles against PHP 8.6:
+the generated wrapper still uses `XtOffsetOf` and `WRONG_PARAM_COUNT`,
+which PHP 8.6 removed. The fix ("[PHP] Update generated code for PHP 8.6")
+is on `swig/swig` master. Build SWIG from a master commit before MapServer:
+
+```bash
+sudo apt-get install -y autoconf automake bison libpcre2-dev
+git clone https://github.com/swig/swig.git /tmp/swig
+cd /tmp/swig
+git checkout 788dabc1561374369585b93362bcf8a8f774b97d   # the commit CI pins
+./autogen.sh && ./configure --prefix=/usr/local --without-alllang --with-php
+make -j"$(nproc)" && sudo make install
+```
+
+or let the script do it: `SWIG_REF=788dabc1561374369585b93362bcf8a8f774b97d SUDO=sudo scripts/ci/build-mapserver.sh`.
+The script refuses to build for PHP 8.6 without `SWIG_REF`.
+
+Other PHP 8.6 notes:
+
+- `php:8.6-cli` is a ZTS image; use `php:8.6-nts`, which also lacks
+  `mbstring` (install it with `libonig-dev` + `docker-php-ext-install mbstring`).
+- No PCOV or Xdebug release builds on PHP 8.6 yet: the dev image builds PCOV
+  from `krakjoe/pcov` commit `3795c08561d69ca7f55f693492de59a65a6a182d`.
+
+---
+
+## What CI builds
+
+On every run, for each PHP version, `ci.yml` builds MapServer `rel-8-4-0`
+from source on `ubuntu-26.04` (GDAL, PROJ, GEOS, Cairo, RSVG from the
+distribution) with no cache, loads `php_mapscriptng.so` into the PHP that
+`shivammathur/setup-php` installed and checks it with `check-mapscript.sh`.
+The `Integration (Docker + MapScript)` job does the same in the PHP 8.6 NTS
+dev image. The production `docker/Dockerfile` is an example and is not built
+in CI.
 
 ---
 

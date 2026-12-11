@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use OfflineAgency\LaravelMapserver\Http\Controllers\MapApiController;
+use OfflineAgency\LaravelMapserver\Services\MapScriptExtension;
 
 it('does not register api routes when disabled', function () {
     expect(Route::has('mapserver.api.maps.index'))->toBeFalse();
@@ -57,6 +58,8 @@ describe('with api enabled', function () {
     });
 
     it('returns map info for a connection', function () {
+        config(['mapserver.maps.main.mapfile' => realpath(__DIR__.'/../../Fixtures/test.map')]);
+
         $response = $this->getJson('/mapserver/api/maps/main');
 
         $response->assertStatus(200)
@@ -67,6 +70,8 @@ describe('with api enabled', function () {
     );
 
     it('returns map metadata for a connection', function () {
+        config(['mapserver.maps.main.mapfile' => realpath(__DIR__.'/../../Fixtures/test.map')]);
+
         $response = $this->getJson('/mapserver/api/maps/main/metadata');
 
         $response->assertStatus(200)
@@ -77,6 +82,8 @@ describe('with api enabled', function () {
     );
 
     it('lists layers for a connection', function () {
+        config(['mapserver.maps.main.mapfile' => realpath(__DIR__.'/../../Fixtures/test.map')]);
+
         $response = $this->getJson('/mapserver/api/maps/main/layers');
 
         $response->assertStatus(200)
@@ -116,84 +123,76 @@ describe('with api enabled', function () {
     });
 
     it('returns 500 when introspection fails without the mapscript extension', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main');
 
         $response->assertStatus(500)
             ->assertJsonStructure(['message']);
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 for metadata when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/metadata');
 
         $response->assertStatus(500);
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 for layers when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/layers');
 
         $response->assertStatus(500);
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 on layer lookup when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/layers/roads');
 
         $response->assertStatus(500);
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 on render when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/render');
 
         expect($response->getStatusCode())->toBe(500)
             ->and($response->headers->get('Content-Type'))->toBe('application/json')
             ->and($response->json('message'))->toBeString();
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 on renderLayer when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/layers/roads/render');
 
         expect($response->getStatusCode())->toBe(500)
             ->and($response->headers->get('Content-Type'))->toBe('application/json');
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 on legend when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/legend');
 
         expect($response->getStatusCode())->toBe(500)
             ->and($response->headers->get('Content-Type'))->toBe('application/json');
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 500 on updateLayer when the mapscript extension is unavailable', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->patchJson('/mapserver/api/maps/main/layers/roads', [
             'status' => 'on',
         ]);
 
         $response->assertStatus(500)
             ->assertJsonStructure(['message']);
-    })->skip(
-        fn () => extension_loaded('mapscript'),
-        'mapscript loaded — failure path not exercised'
-    );
+    });
 
     it('returns 422 when status is empty on layer update', function () {
         $response = $this->patchJson('/mapserver/api/maps/main/layers/roads', [
@@ -271,9 +270,11 @@ describe('with api enabled', function () {
     });
 
     it('returns 500 with a JSON message field on legend failure', function () {
+        app()->instance(MapScriptExtension::class, new MapScriptExtension(false));
+
         $response = $this->getJson('/mapserver/api/maps/main/legend');
 
         expect($response->getStatusCode())->toBe(500)
             ->and($response->json('message'))->toBeString();
-    })->skip(fn () => extension_loaded('mapscript'), 'mapscript loaded — failure path not exercised');
+    });
 });

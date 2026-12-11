@@ -1,18 +1,37 @@
 # Laravel MapServer
 
-[![CI](https://github.com/offline-agency/laravel-mapserver/actions/workflows/ci.yml/badge.svg)](https://github.com/offline-agency/laravel-mapserver/actions)
-[![codecov](https://codecov.io/gh/offline-agency/laravel-mapserver/branch/main/graph/badge.svg)](https://codecov.io/gh/offline-agency/laravel-mapserver)
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/offline-agency/laravel-mapserver.svg)](https://packagist.org/packages/offline-agency/laravel-mapserver)
-[![PHP Version](https://img.shields.io/packagist/php-v/offline-agency/laravel-mapserver.svg)](https://packagist.org/packages/offline-agency/laravel-mapserver)
-[![License](https://img.shields.io/packagist/l/offline-agency/laravel-mapserver.svg)](https://packagist.org/packages/offline-agency/laravel-mapserver)
+[![CI](https://github.com/offline-agency/laravel-mapserver/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/offline-agency/laravel-mapserver/actions/workflows/ci.yml?query=branch%3Amain)
+[![PHP 8.5 | 8.6](https://img.shields.io/badge/PHP-8.5%20%7C%208.6-777bb4?logo=php&logoColor=white)](#supported-versions)
+[![Laravel 12 | 13](https://img.shields.io/badge/Laravel-12%20%7C%2013-ff2d20?logo=laravel&logoColor=white)](#supported-versions)
+[![MapServer 8.4](https://img.shields.io/badge/MapServer-8.4%20(SWIG%20MapScript)-2c7fb8)](docs/mapscript-setup.md)
+[![Line coverage 100%](https://img.shields.io/badge/line%20coverage-100%25%20(enforced%20in%20CI)-brightgreen)](docs/testing.md#coverage)
+[![Larastan level 10](https://img.shields.io/badge/Larastan-level%2010-2a5ea7)](phpstan.neon)
+[![Code style: Pint](https://img.shields.io/badge/code%20style-Pint-orange)](https://laravel.com/docs/pint)
+[![Pest 5](https://img.shields.io/badge/tested%20with-Pest%205-f472b6)](https://pestphp.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE.md)
 
-Modern Laravel integration for the MapServer SWIG MapScript PHP API. Wraps the raw `php_mapscript.so` extension with an idiomatic service layer, DTOs, and OGC endpoint support.
+Modern Laravel integration for the MapServer SWIG MapScript PHP API. Wraps the raw `php_mapscriptng.so` extension with an idiomatic service layer, DTOs, and OGC endpoint support.
+
+The static badges state what the CI workflow on `main` enforces; the CI badge shows whether it currently passes.
 
 ## Requirements
 
-- PHP ^8.5
+- PHP ^8.5 (NTS builds; PHP 8.6 needs the SWIG note below)
 - Laravel ^12.0 | ^13.0
-- MapServer 8.4+ with SWIG MapScript PHP extension (`php_mapscript.so`)
+- MapServer 8.4 with the SWIG PHP MapScript extension (`php_mapscriptng.so`), built against the same PHP you run
+
+### Supported versions
+
+Every CI run builds MapServer 8.4.0 and its PHP binding from source for each PHP version (no cache), checks that the extension loads into that PHP, and runs a consumer smoke test (package discovery, boot, native rendering, WMS) from a separate Composer project.
+
+| PHP | Laravel | What CI proves |
+|-----|---------|----------------|
+| 8.6 | 13 | Full suite on Pest 5 in parallel, 100% line coverage with real MapScript |
+| 8.5 | 13 | Full suite on Pest 5 in parallel, 100% line coverage with real MapScript |
+| 8.5 | 12 | Full suite on Pest 4 (Pest 5 needs `symfony/process` 8, Laravel 12 pins 7) |
+| 8.6 | 12 | Runtime only: native build and consumer smoke test. No Pest release installs on PHP 8.6 with Laravel 12 |
+
+**PHP 8.6 and SWIG:** no released SWIG (up to 4.5.1) generates PHP 8.6 compatible code yet. Build the binding with SWIG from `swig/swig` master (CI pins commit `788dabc1561374369585b93362bcf8a8f774b97d`); see [docs/mapscript-setup.md](docs/mapscript-setup.md#php-86).
 
 ## Installation
 
@@ -198,14 +217,18 @@ Two Docker images are provided:
 
 | Image | Base | Purpose | Size |
 |-------|------|---------|------|
-| `Dockerfile` | php:8.5-cli | Development and testing | ~2 GB |
-| `docker/Dockerfile` | php:8.5-fpm | Production (multi-stage) | ~400 MB |
+| `Dockerfile` | php:8.5-cli (default) or php:8.6-nts | Development and testing, built in CI | ~2 GB |
+| `docker/Dockerfile` | php:8.5-fpm | Production example (multi-stage), not built in CI | ~400 MB |
 
 ### Development / Testing
 
 ```bash
-# Run the full test suite with MapScript loaded
+# Run the full test suite with MapScript loaded (PHP 8.5)
 docker compose run --rm test
+
+# Same on PHP 8.6 (NTS image, SWIG from master)
+PHP_VERSION=8.6 PHP_VARIANT=nts SWIG_REF=788dabc1561374369585b93362bcf8a8f774b97d \
+  docker compose run --rm --build test
 
 # Interactive shell for debugging
 docker compose run --rm shell
@@ -226,12 +249,12 @@ See `docker-compose.yml` for a commented production example pairing PHP-FPM with
 ```bash
 composer test          # Run tests (MapScript tests skipped without extension)
 composer test-coverage # Run tests with coverage
-composer analyse       # Run PHPStan (level 9)
+composer analyse       # Run Larastan (level 10)
 composer format        # Run Laravel Pint
 composer ci            # Run all checks
 ```
 
-Tests requiring `php_mapscript` are automatically skipped when the extension is not loaded. Use Docker for the complete suite.
+Tests requiring `php_mapscriptng.so` are skipped when the extension is not loaded, so the 100% coverage gate only means something with the extension: use Docker (or a native build) for the complete suite. See [docs/testing.md](docs/testing.md).
 
 ## Documentation
 

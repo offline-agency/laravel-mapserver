@@ -22,9 +22,9 @@ it('builds a KVP tile URL when restful is false', function () {
         ->toContain('VERSION=1.0.0')
         ->toContain('REQUEST=GetTile')
         ->toContain('LAYER=my_layer')
-        ->toContain('TILEMATRIX=%7Bz%7D')
-        ->toContain('TILEROW=%7By%7D')
-        ->toContain('TILECOL=%7Bx%7D')
+        ->toContain('TILEMATRIX={z}')
+        ->toContain('TILEROW={y}')
+        ->toContain('TILECOL={x}')
         ->toContain('FORMAT=image%2Fpng');
 });
 
