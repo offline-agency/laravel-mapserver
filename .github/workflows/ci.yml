@@ -9,9 +9,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Superseded pull request runs are cancelled; pushes to main never are, so a
-  # release always waits for the full run of the SHA it publishes.
+  # Pull requests share one group per ref and superseded runs are cancelled.
+  # Pushes get one group per commit, so every pushed SHA gets its own full run
+  # (a shared group would let GitHub replace a pending run by a newer one).
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -225,6 +226,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    # Releases run one at a time. If several pushes queue up, GitHub keeps
+    # only the newest pending release run; it releases every commit since the
+    # last tag, so no change is left out, only intermediate SHAs are not tagged.
     concurrency:
       group: conventional-release-${{ github.repository }}
       cancel-in-progress: false
