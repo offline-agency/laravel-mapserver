@@ -258,8 +258,12 @@ Tests requiring `php_mapscriptng.so` are skipped when the extension is not loade
 
 ## Documentation
 
-Full documentation, including the OGC and REST API references, lives at
-[offline-agency.github.io/laravel-mapserver](https://offline-agency.github.io/laravel-mapserver).
+The full documentation lives in [`docs/`](docs/index.md):
+
+- Getting started: [Installation](docs/installation.md), [MapScript setup](docs/mapscript-setup.md), [Configuration](docs/configuration.md), [Quick start](docs/quick-start.md)
+- Features: [Map rendering](docs/map-rendering.md), [Layer management](docs/layer-management.md), [OGC services](docs/ogc-services.md), [REST API](docs/rest-api.md) ([OpenAPI spec](docs/openapi.yaml))
+- Integrations: [Filament plugin](docs/filament-plugin.md), [Docker](docs/docker.md)
+- Reference: [Testing](docs/testing.md), [API reference](docs/api-reference.md), [Upgrade guide](docs/upgrade-guide.md)
 
 ## Contributing
 
