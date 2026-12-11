@@ -7,7 +7,7 @@ parameters:
     level: 10
     treatPhpDocTypesAsCertain: false
     # Declarations of the SWIG MapScript binding (php_mapscriptng.so), checked
-    # against the loaded extension by tests/Native/MapScriptStubTest.php.
+    # against the loaded extension by tests/Native/MapScriptBindingTest.php.
     # scanFiles (not stubFiles) so that they replace the phpstorm-stubs that
     # PHPStan bundles for the old, pre-SWIG php_mapscript extension.
     scanFiles:
