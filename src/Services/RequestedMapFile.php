@@ -11,15 +11,17 @@ use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
  * Resolves the mapfile an OGC request should be served from.
  *
  * If the map= query parameter is the absolute path of an existing .map file
- * inside the configured mapfile root, the request is served from that file.
- * Otherwise the default loader is used.
+ * inside the mapfile root, the request is served from that file. Otherwise
+ * the default loader is used. Without an explicit root, the root is read from
+ * mapserver.paths.mapfile_root (default /mapfiles) when the request is served,
+ * as v0.0.7 did.
  *
  * @internal Shared by the OGC handlers of this package.
  */
 final readonly class RequestedMapFile
 {
     public function __construct(
-        private string $mapfileRoot,
+        private ?string $mapfileRoot = null,
     ) {}
 
     /**
@@ -30,7 +32,8 @@ final readonly class RequestedMapFile
     {
         $map = $request->query('map');
         $mapParam = is_string($map) ? trim($map) : '';
-        $rootReal = realpath($this->mapfileRoot);
+        $configured = config('mapserver.paths.mapfile_root', '/mapfiles');
+        $rootReal = realpath($this->mapfileRoot ?? (is_string($configured) ? $configured : '/mapfiles'));
         $mapReal = realpath($mapParam);
 
         if (

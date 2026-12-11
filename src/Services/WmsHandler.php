@@ -18,7 +18,7 @@ final class WmsHandler implements OgcHandlerInterface
         private readonly OgcRequestFactory $requestFactory,
         private readonly WmsGetMapTileCache $tileCache,
         private readonly string $cacheControlDirective = 'public',
-        private readonly string $mapfileRoot = '/mapfiles',
+        private readonly ?string $mapfileRoot = null,
     ) {}
 
     public function service(): OgcService

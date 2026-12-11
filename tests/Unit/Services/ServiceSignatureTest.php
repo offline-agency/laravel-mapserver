@@ -150,7 +150,7 @@ it('OGC handler constructors take the loader contract and the request factory fi
     expect((string) $params[0]->getType())->toBe(MapFileLoaderInterface::class)
         ->and((string) $params[1]->getType())->toBe(OgcRequestFactory::class)
         ->and(end($params)->getName())->toBe('mapfileRoot')
-        ->and(end($params)->getDefaultValue())->toBe('/mapfiles');
+        ->and(end($params)->getDefaultValue())->toBeNull();
 })->with([WmsHandler::class, WfsHandler::class]);
 
 it('LayerManager and MapIntrospector implementations match their interface parameter names', function (string $impl, string $interface) {

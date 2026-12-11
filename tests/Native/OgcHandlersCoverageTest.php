@@ -290,6 +290,32 @@ describe('WmsHandler with the tile cache enabled', function () {
         }
     })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
 
+    it('reads the mapfile root from config when the handler is built without one, as v0.0.7 did', function () {
+        $root = sys_get_temp_dir().'/mapserver-tile-cfg-'.getmypid().'-'.bin2hex(random_bytes(4));
+        mkdir($root);
+        $root = (string) realpath($root);
+        copy((string) realpath(__DIR__.'/../Fixtures/wms.map'), "{$root}/c.map");
+
+        try {
+            $cache = new WmsGetMapTileCache($this->loader, true, 90, [512]);
+            $handler = new WmsHandler($this->loader, new OgcRequestFactory, $cache);
+            $request = ogcCoverageGetMap(['map' => "{$root}/c.map"]);
+            $cache->put($request, 'tile-for-c.map', 'image/png', "{$root}/c.map");
+
+            config(['mapserver.paths.mapfile_root' => '/nonexistent-root']);
+            $outsideRoot = $handler->handleRequest($request)->getContent();
+
+            config(['mapserver.paths.mapfile_root' => $root]);
+            $insideRoot = $handler->handleRequest($request)->getContent();
+
+            expect($outsideRoot)->not->toBe('tile-for-c.map')
+                ->and($insideRoot)->toBe('tile-for-c.map');
+        } finally {
+            unlink("{$root}/c.map");
+            rmdir($root);
+        }
+    })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
+
     it('renders a cache-busted tile again instead of serving the stored one', function () {
         $handler = new WmsHandler($this->loader, new OgcRequestFactory, $this->tileCache);
         $this->tileCache->put(ogcCoverageGetMap(), 'stale-tile', 'image/png');

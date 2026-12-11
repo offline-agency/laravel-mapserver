@@ -16,7 +16,7 @@ final class WfsHandler implements OgcHandlerInterface
     public function __construct(
         private readonly MapFileLoaderInterface $loader,
         private readonly OgcRequestFactory $requestFactory,
-        private readonly string $mapfileRoot = '/mapfiles',
+        private readonly ?string $mapfileRoot = null,
     ) {}
 
     public function service(): OgcService
