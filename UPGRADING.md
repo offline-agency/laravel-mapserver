@@ -57,8 +57,28 @@ none (MapServer leaves it at -1,-1,-1,-1); it is not computed from features.
 - The KVP template (`restful: false`) keeps `{z}`, `{x}`, `{y}` literal
   (v0.0.7: `%7Bz%7D`...), so tile clients substitute them. Code that
   decoded them itself can drop that step; decoding twice is harmless.
+- Trailing slashes are trimmed from the path only, so a token ending in `/`
+  is kept.
 - A base URL with a query string (e.g. `?_t=token`) now gives a valid URL:
   KVP parameters follow with `&`; the RESTful path goes before the query.
+
+### Legacy WMS version and format IDs
+
+`WmsUrlBuilder::versionFromLegacyId()` / `WmsVersion::fromLegacyId()` and
+`formatFromLegacyId()` / `WmsImageFormat::fromLegacyId()` now follow the
+GisClient/Author lookup tables (`e_wmsversion`, `e_outputformat`):
+
+| ID | Version v0.0.7 | Now | | ID | Format v0.0.7 | Now |
+|----|----------------|-----|-|----|---------------|-----|
+| 1 (1.0.0) | 1.1.1 | 1.1.1 | | 4 ("PNG 8 bit") | `image/gif` | `image/png8` |
+| 2 (1.1.0) | 1.3.0 | 1.1.1 | | | | |
+| 3 (1.1.1) | 1.3.0 | 1.1.1 | | | | |
+| 4 (1.3.0) | 1.3.0 | 1.3.0 | | | | |
+
+So a layer stored with version 3 now gets `VERSION=1.1.1&SRS=…` instead of
+`VERSION=1.3.0&CRS=…` (1.3.0 also swaps the axis order of geographic CRSs),
+and format 4 no longer requests GIF, which MapServer 8 cannot produce.
+Unknown IDs still fall back to 1.3.0 and PNG.
 
 ### `MapImage` width and height
 

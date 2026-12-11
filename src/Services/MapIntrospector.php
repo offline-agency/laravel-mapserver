@@ -163,7 +163,7 @@ final class MapIntrospector implements MapIntrospectorInterface
     private function iterateHashTable(object $hashTable): array
     {
         $result = [];
-        $key = $hashTable->nextKey(null);
+        $key = $hashTable->nextKey();
 
         while ($key !== null && $key !== false) {
             $result[(string) $key] = (string) $hashTable->get($key);

@@ -194,7 +194,7 @@ final class LayerManager implements LayerManagerInterface
         $metadata = [];
         $metadataObj = $layer->metadata;
         if ($metadataObj !== null) {
-            $key = $metadataObj->nextKey(null);
+            $key = $metadataObj->nextKey();
             while ($key !== null && $key !== false) {
                 $metadata[(string) $key] = (string) $metadataObj->get($key);
                 $key = $metadataObj->nextKey($key);

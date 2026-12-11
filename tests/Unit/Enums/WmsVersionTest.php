@@ -18,13 +18,15 @@ it('can be created from string value', function (string $value, WmsVersion $expe
 it('resolves from legacy integer ID', function (int $id, WmsVersion $expected) {
     expect(WmsVersion::fromLegacyId($id))->toBe($expected);
 })->with([
-    [1, WmsVersion::V111],
-    [2, WmsVersion::V130],
+    'Author 1 = 1.0.0' => [1, WmsVersion::V111],
+    'Author 2 = 1.1.0' => [2, WmsVersion::V111],
+    'Author 3 = 1.1.1' => [3, WmsVersion::V111],
+    'Author 4 = 1.3.0' => [4, WmsVersion::V130],
 ]);
 
 it('defaults to 1.3.0 for unknown legacy IDs', function (int $id) {
     expect(WmsVersion::fromLegacyId($id))->toBe(WmsVersion::V130);
-})->with([0, 3, 99, -1]);
+})->with([0, 5, 99, -1]);
 
 it('tryFrom returns null for invalid version strings', function () {
     expect(WmsVersion::tryFrom('2.0.0'))->toBeNull()

@@ -53,6 +53,20 @@ function signatureDifferences(string $label, Node\FunctionLike $stub, Reflection
         $differences[] = sprintf('%s: stub has %d/%d (required/total) parameters, binding %d/%d', $label, $required, count($stub->getParams()), $real->getNumberOfRequiredParameters(), $real->getNumberOfParameters());
     }
 
+    // Parameter types: the stub may be narrower than the binding (it then
+    // rejects more at analysis time) but never wider.
+    foreach ($real->getParameters() as $i => $realParam) {
+        $stubParam = $stub->getParams()[$i] ?? null;
+        if ($stubParam === null || ! $realParam->hasType()) {
+            continue;
+        }
+        $stubType = stubTypeName($stubParam->type);
+        $realType = (string) $realParam->getType();
+        if ($stubType !== $realType && '?'.$stubType !== $realType) {
+            $differences[] = sprintf('%s: parameter #%d is %s in the stub, %s in the binding', $label, $i + 1, $stubType ?? 'untyped', $realType);
+        }
+    }
+
     $stubReturn = stubTypeName($stub->getReturnType());
     $realReturn = $real->hasReturnType() ? (string) $real->getReturnType() : null;
 

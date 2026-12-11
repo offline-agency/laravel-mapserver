@@ -76,6 +76,13 @@ describe('WmtsUrlBuilder', function () {
         );
     });
 
+    it('keeps a token that ends with a slash intact', function () {
+        expect(WmtsUrlBuilder::make('https://t.test/wmts/?_t=abc/')->layer('o')->getTileTemplate(restful: false))
+            ->toStartWith('https://t.test/wmts?_t=abc/&SERVICE=WMTS&')
+            ->and(WmtsUrlBuilder::make('https://t.test/wmts/?_t=abc/')->layer('o')->getTileTemplate())
+            ->toBe('https://t.test/wmts/o/default/EPSG:3857/{z}/{x}/{y}.png?_t=abc/');
+    });
+
     it('puts the RESTful path before the query string of a masked base URL', function () {
         expect(WmtsUrlBuilder::make('https://t.test/wmts/?_t=abc%2Fdef')->layer('o')->getTileTemplate())
             ->toBe('https://t.test/wmts/o/default/EPSG:3857/{z}/{x}/{y}.png?_t=abc%2Fdef');

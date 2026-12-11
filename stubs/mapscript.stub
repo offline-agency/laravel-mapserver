@@ -26,9 +26,11 @@ class rectObj
 
 class hashTableObj
 {
-    public function get(string $key, ?string $default_value = null): ?string {}
+    // SWIG optional arguments have no PHP default value; '' stands in for it.
+    public function get(string $key, string $default_value = ''): ?string {}
 
-    public function nextKey(?string $prevkey = null): ?string {}
+    // Called without an argument it returns the first key.
+    public function nextKey(string $prevkey = ''): ?string {}
 }
 
 class webObj
@@ -111,6 +113,10 @@ class OWSRequest
     public function setParameter(string $name, string $value): void {}
 }
 
+class configObj
+{
+}
+
 class mapObj
 {
     public ?string $name;
@@ -135,7 +141,7 @@ class mapObj
 
     public webObj $web;
 
-    public function __construct(string $filename = '', mixed $config = null) {}
+    public function __construct(string $filename = '', ?configObj $config = null) {}
 
     public function OWSDispatch(OWSRequest $req): int {}
 

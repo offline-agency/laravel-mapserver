@@ -19,7 +19,9 @@ final class WmtsUrlBuilder
 
     private function __construct(string $baseUrl)
     {
-        $this->baseUrl = rtrim($baseUrl, '/');
+        // Trailing slashes are trimmed from the path only (getTileTemplate()):
+        // a query string such as a token may legitimately end with '/'.
+        $this->baseUrl = $baseUrl;
     }
 
     public static function make(string $baseUrl): self
