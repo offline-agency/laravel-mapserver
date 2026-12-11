@@ -6,7 +6,7 @@
  *
  * Sources: MapServer rel-8-4-0 src/mapscript/swiginc/*.i (methods) and
  * src/mapserver.h, src/cgiutil.h (struct fields exposed as properties).
- * tests/Native/MapScriptStubTest.php checks every class, method and
+ * tests/Native/MapScriptBindingTest.php checks every class, method and
  * function declared here against the extension loaded at test time.
  *
  * SWIG maps C `char *` fields to string|null and C NULL object returns to
