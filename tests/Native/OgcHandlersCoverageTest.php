@@ -187,6 +187,34 @@ describe('WmsHandler with the tile cache enabled', function () {
             ->and($response->headers->get('Cache-Control'))->toContain('max-age=90');
     })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
 
+    it('keys cached tiles on the per-request ?map= mapfile, not on the default one', function () {
+        $root = sys_get_temp_dir().'/mapserver-tile-map-'.getmypid().'-'.bin2hex(random_bytes(4));
+        mkdir($root);
+        $root = (string) realpath($root);
+        $fixture = (string) realpath(__DIR__.'/../Fixtures/wms.map');
+        copy($fixture, "{$root}/a.map");
+        copy($fixture, "{$root}/b.map");
+
+        try {
+            $default = (new MapFileLoader)->load("{$root}/a.map");
+            $cache = new WmsGetMapTileCache($default, true, 90, [512]);
+            $handler = new WmsHandler($default, new OgcRequestFactory, $cache, 'public', $root);
+            $cache->put(ogcCoverageGetMap(), 'tile-from-a.map', 'image/png');
+
+            $fromA = $handler->handleRequest(ogcCoverageGetMap(['map' => "{$root}/a.map"]));
+            $fromB = $handler->handleRequest(ogcCoverageGetMap(['map' => "{$root}/b.map"]));
+
+            expect($fromA->getContent())->toBe('tile-from-a.map')
+                ->and($fromB->getContent())->not->toBe('tile-from-a.map')
+                ->and(Png::decode((string) $fromB->getContent())->width)->toBe(512)
+                ->and($cache->get(ogcCoverageGetMap(['map' => "{$root}/b.map"]), (new MapFileLoader)->load((string) realpath("{$root}/b.map"))))
+                ->toBe(['body' => $fromB->getContent(), 'contentType' => 'image/png']);
+        } finally {
+            array_map('unlink', (array) glob("{$root}/*.map"));
+            rmdir($root);
+        }
+    })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
+
     it('renders a cache-busted tile again instead of serving the stored one', function () {
         $handler = new WmsHandler($this->loader, new OgcRequestFactory, $this->tileCache);
         $this->tileCache->put(ogcCoverageGetMap(), 'stale-tile', 'image/png');
