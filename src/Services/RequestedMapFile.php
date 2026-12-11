@@ -10,9 +10,9 @@ use OfflineAgency\LaravelMapserver\Contracts\MapFileLoaderInterface;
 /**
  * Resolves the mapfile an OGC request should be served from.
  *
- * If the map= query parameter points to an existing .map file inside the
- * configured mapfile root, a fresh per-request loader is returned for that
- * file. Otherwise the default loader is used.
+ * If the map= query parameter is the absolute path of an existing .map file
+ * inside the configured mapfile root, the request is served from that file.
+ * Otherwise the default loader is used.
  *
  * @internal Shared by the OGC handlers of this package.
  */
@@ -22,7 +22,11 @@ final readonly class RequestedMapFile
         private string $mapfileRoot,
     ) {}
 
-    public function resolve(Request $request, MapFileLoaderInterface $default): MapFileLoader
+    /**
+     * The canonical path of the mapfile requested with map=, or null when the
+     * request does not name a valid mapfile inside the root. Nothing is parsed.
+     */
+    public function path(Request $request): ?string
     {
         $map = $request->query('map');
         $mapParam = is_string($map) ? trim($map) : '';
@@ -37,17 +41,38 @@ final readonly class RequestedMapFile
             || ! is_file($mapReal)
             || ! str_starts_with($mapReal, rtrim($rootReal, '/').'/')
         ) {
-            if (! $default instanceof MapFileLoader) {
-                throw new \LogicException(sprintf(
-                    'OGC handlers need a %s to reach the MapScript map object, %s given.',
-                    MapFileLoader::class,
-                    $default::class,
-                ));
-            }
-
-            return $default;
+            return null;
         }
 
-        return (new MapFileLoader)->load($mapReal);
+        return $mapReal;
+    }
+
+    /**
+     * The loader that serves the request: a fresh loader for a valid map=,
+     * otherwise the default one (any MapFileLoaderInterface implementation).
+     */
+    public function resolve(Request $request, MapFileLoaderInterface $default): MapFileLoaderInterface
+    {
+        $path = $this->path($request);
+
+        return $path === null ? $default : (new MapFileLoader)->load($path);
+    }
+
+    /**
+     * The MapScript map object of a loader. As in v0.0.7, any loader exposing
+     * getMapObj() is accepted, not only this package's MapFileLoader.
+     */
+    public static function mapObj(MapFileLoaderInterface $loader): \mapObj
+    {
+        $map = method_exists($loader, 'getMapObj') ? $loader->getMapObj() : null;
+
+        if (! $map instanceof \mapObj) {
+            throw new \LogicException(sprintf(
+                'OGC handlers need a loader whose getMapObj() returns the MapScript mapObj, %s given.',
+                $loader::class,
+            ));
+        }
+
+        return $map;
     }
 }

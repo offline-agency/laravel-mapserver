@@ -295,8 +295,8 @@ it('targeted services do not use Storage or File facades', function (string $cla
     $source = (string) file_get_contents($file);
 
     expect($source)
-        ->not->toContain('Storage::')
-        ->not->toContain('File::');
+        ->not->toMatch('/(?<!\w)Storage::/')
+        ->not->toMatch('/(?<!\w)File::/');
 })->with(TARGET_SERVICE_CLASSES);
 
 it('targeted services do not access env() or config() inline', function (string $class) {

@@ -45,6 +45,27 @@ function ogcCoverageContractLoader(?string $path): MapFileLoaderInterface
 }
 
 /**
+ * A MapFileLoaderInterface implementation that is not this package's MapFileLoader.
+ */
+abstract class MapFileLoaderStub implements MapFileLoaderInterface
+{
+    public function load(string $path): MapFileLoaderInterface
+    {
+        return $this;
+    }
+
+    public function isLoaded(): bool
+    {
+        return true;
+    }
+
+    public function getMapFilePath(): ?string
+    {
+        return '/custom/loader.map';
+    }
+}
+
+/**
  * @param  array<string, string>  $query
  */
 function ogcCoverageGetMap(array $query = []): Request
@@ -138,10 +159,44 @@ describe('WmsGetMapTileCache', function () {
 });
 
 describe('RequestedMapFile', function () {
-    it('refuses a default loader that cannot reach the MapScript map object', function () {
-        (new RequestedMapFile(__DIR__.'/../Fixtures'))
-            ->resolve(Request::create('/wms'), ogcCoverageContractLoader('/maps/a.map'));
-    })->throws(LogicException::class, 'OGC handlers need a '.MapFileLoader::class.' to reach the MapScript map object');
+    it('keeps the default loader, of any implementation, when the request names no valid mapfile', function () {
+        $default = ogcCoverageContractLoader('/maps/a.map');
+
+        expect((new RequestedMapFile(__DIR__.'/../Fixtures'))->resolve(Request::create('/wms'), $default))->toBe($default);
+    });
+
+    it('refuses a loader that cannot reach the MapScript map object', function () {
+        RequestedMapFile::mapObj(ogcCoverageContractLoader('/maps/a.map'));
+    })->throws(LogicException::class, 'OGC handlers need a loader whose getMapObj() returns the MapScript mapObj');
+
+    it('refuses a loader whose getMapObj() returns something else', function () {
+        RequestedMapFile::mapObj(new class extends MapFileLoaderStub
+        {
+            public function getMapObj(): mixed
+            {
+                return new stdClass;
+            }
+        });
+    })->throws(LogicException::class, 'OGC handlers need a loader whose getMapObj() returns the MapScript mapObj');
+
+    it('serves WMS requests through a custom loader that exposes getMapObj(), as v0.0.7 did', function () {
+        $map = new mapObj((string) realpath(__DIR__.'/../Fixtures/wms.map'));
+        $custom = new class($map) extends MapFileLoaderStub
+        {
+            public function __construct(private readonly mapObj $map) {}
+
+            public function getMapObj(): mapObj
+            {
+                return $this->map;
+            }
+        };
+
+        $response = (new WmsHandler($custom, new OgcRequestFactory, new WmsGetMapTileCache($custom, false, 60)))
+            ->handleRequest(Request::create('/wms', 'GET', ['SERVICE' => 'WMS', 'REQUEST' => 'GetCapabilities', 'VERSION' => '1.3.0']));
+
+        expect($response->getStatusCode())->toBe(200)
+            ->and((string) $response->getContent())->toContain('WMS_Capabilities');
+    })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
 });
 
 describe('WmsHandler with the tile cache enabled', function () {
@@ -207,10 +262,30 @@ describe('WmsHandler with the tile cache enabled', function () {
             expect($fromA->getContent())->toBe('tile-from-a.map')
                 ->and($fromB->getContent())->not->toBe('tile-from-a.map')
                 ->and(Png::decode((string) $fromB->getContent())->width)->toBe(512)
-                ->and($cache->get(ogcCoverageGetMap(['map' => "{$root}/b.map"]), (new MapFileLoader)->load((string) realpath("{$root}/b.map"))))
+                ->and($cache->get(ogcCoverageGetMap(['map' => "{$root}/b.map"]), "{$root}/b.map"))
                 ->toBe(['body' => $fromB->getContent(), 'contentType' => 'image/png']);
         } finally {
             array_map('unlink', (array) glob("{$root}/*.map"));
+            rmdir($root);
+        }
+    })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');
+
+    it('answers a cache hit for a per-request mapfile without parsing it', function () {
+        $root = sys_get_temp_dir().'/mapserver-tile-hit-'.getmypid().'-'.bin2hex(random_bytes(4));
+        mkdir($root);
+        $root = (string) realpath($root);
+        // Not a valid mapfile: parsing it would throw.
+        file_put_contents("{$root}/broken.map", "MAP\n  NOT_A_KEYWORD\nEND\n");
+
+        try {
+            $cache = new WmsGetMapTileCache($this->loader, true, 90, [512]);
+            $handler = new WmsHandler($this->loader, new OgcRequestFactory, $cache, 'public', $root);
+            $request = ogcCoverageGetMap(['map' => "{$root}/broken.map"]);
+            $cache->put($request, 'cached-for-broken', 'image/png', "{$root}/broken.map");
+
+            expect($handler->handleRequest($request)->getContent())->toBe('cached-for-broken');
+        } finally {
+            unlink("{$root}/broken.map");
             rmdir($root);
         }
     })->skip(fn () => ! extension_loaded('mapscript'), 'MapScript extension not loaded');

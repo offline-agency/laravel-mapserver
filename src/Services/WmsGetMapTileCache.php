@@ -74,7 +74,7 @@ final readonly class WmsGetMapTileCache
     /**
      * @return CachedTile|null
      */
-    public function get(Request $request, ?MapFileLoaderInterface $mapFile = null): ?array
+    public function get(Request $request, ?string $mapFile = null): ?array
     {
         if (! $this->isCacheable($request) || $this->shouldBypassCache($request)) {
             return null;
@@ -86,7 +86,7 @@ final readonly class WmsGetMapTileCache
         return $cached;
     }
 
-    public function put(Request $request, string $body, string $contentType, ?MapFileLoaderInterface $mapFile = null): void
+    public function put(Request $request, string $body, string $contentType, ?string $mapFile = null): void
     {
         if (! $this->isCacheable($request)) {
             return;
@@ -99,16 +99,16 @@ final readonly class WmsGetMapTileCache
     }
 
     /**
-     * @param  MapFileLoaderInterface|null  $mapFile  the mapfile that serves the request
-     *                                                (a per-request ?map=), default: the configured one
+     * @param  string|null  $mapFile  path of the mapfile that serves the request
+     *                                (a per-request map=), default: the configured one
      */
-    public function buildKey(Request $request, ?MapFileLoaderInterface $mapFile = null): string
+    public function buildKey(Request $request, ?string $mapFile = null): string
     {
         $bbox = $this->normalizeBbox((string) $request->query('BBOX', ''));
         $srs = (string) ($request->query('SRS') ?? $request->query('CRS') ?? '');
 
         $parts = [
-            ($mapFile ?? $this->loader)->getMapFilePath() ?? 'unknown',
+            $mapFile ?? $this->loader->getMapFilePath() ?? 'unknown',
             'LAYERS:'.(string) $request->query('LAYERS', ''),
             'SRS:'.$srs,
             'BBOX:'.$bbox,

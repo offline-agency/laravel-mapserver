@@ -52,7 +52,7 @@ final class WfsHandler implements OgcHandlerInterface
      */
     private function dispatch(Request $request): Response
     {
-        $map = (new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader)->getMapObj();
+        $map = RequestedMapFile::mapObj((new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader));
         ['body' => $body, 'contentType' => $contentType] = OwsDispatcher::dispatch(
             $map,
             $this->requestFactory->fromHttpRequest($request),

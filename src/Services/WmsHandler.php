@@ -54,26 +54,27 @@ final class WmsHandler implements OgcHandlerInterface
      */
     private function dispatch(Request $request): Response
     {
-        // Resolve the mapfile first: a per-request ?map= is part of the cache key.
-        $loader = (new RequestedMapFile($this->mapfileRoot))->resolve($request, $this->loader);
+        // A per-request map= is part of the cache key; it is only parsed on a miss.
+        $requestedPath = (new RequestedMapFile($this->mapfileRoot))->path($request);
         $cacheable = $this->tileCache->isCacheable($request);
 
         if ($cacheable) {
-            $cached = $this->tileCache->get($request, $loader);
+            $cached = $this->tileCache->get($request, $requestedPath);
 
             if ($cached !== null) {
                 return $this->tileResponse($cached['body'], $cached['contentType'], $cacheable);
             }
         }
 
-        $map = $loader->getMapObj();
+        $loader = $requestedPath === null ? $this->loader : (new MapFileLoader)->load($requestedPath);
+        $map = RequestedMapFile::mapObj($loader);
         ['body' => $body, 'contentType' => $contentType] = OwsDispatcher::dispatch(
             $map,
             $this->requestFactory->fromHttpRequest($request),
         );
 
         if ($cacheable) {
-            $this->tileCache->put($request, $body, $contentType, $loader);
+            $this->tileCache->put($request, $body, $contentType, $requestedPath);
         }
 
         return $this->tileResponse($body, $contentType, $cacheable);
