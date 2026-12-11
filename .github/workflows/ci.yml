@@ -23,7 +23,7 @@ jobs:
     name: Pint
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -44,7 +44,7 @@ jobs:
     name: Larastan (level 10)
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -82,7 +82,7 @@ jobs:
           - { php: '8.6', laravel: '12', framework: '^12.25', testbench: '^10.13', testbench-core: '^10.10', suite: 'runtime', swig: 788dabc1561374369585b93362bcf8a8f774b97d }
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -184,7 +184,7 @@ jobs:
 
       - name: Upload the Clover report
         if: always() && matrix.suite != 'runtime'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: clover-php${{ matrix.php }}-laravel${{ matrix.laravel }}
           path: build/coverage/clover.xml
@@ -194,7 +194,7 @@ jobs:
     name: Integration (Docker + MapScript)
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
