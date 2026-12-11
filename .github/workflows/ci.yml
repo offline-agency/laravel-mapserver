@@ -141,6 +141,12 @@ jobs:
             printf '%-32s %s\n' "$package" "$(composer show "$package" 2>/dev/null | sed -n 's/^versions : \* //p' || true)"
           done
 
+      # Pint's native_function_casing depends on the loaded extensions: with
+      # MapScript loaded it enforces the names the extension registers, so
+      # code style is also checked here, not only in the extension-less job.
+      - name: Pint with the MapScript extension loaded
+        run: vendor/bin/pint --test
+
       # A dry run of the solver shows the conflict itself; `composer why-not`
       # cannot, because the rejected Pest is not installed on these rows.
       - name: Show why Pest 5 (and on the runtime row Pest 4) cannot be installed

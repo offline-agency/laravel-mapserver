@@ -139,9 +139,9 @@ it('LayerManager dispatches LayerToggled', function () {
 it('OwsDispatcher installs the msIO stdout buffer and always resets it', function () {
     $source = (string) file_get_contents((string) (new ReflectionClass(OwsDispatcher::class))->getFileName());
 
-    expect($source)->toContain('msIO_installStdoutToBuffer')
-        ->and($source)->toContain('msIO_getStdoutBufferBytes(')
-        ->and($source)->toMatch('/finally \{\s*msIO_resetHandlers\(\);/');
+    expect($source)->toContain('msio_installstdouttobuffer')
+        ->and($source)->toContain('msio_getstdoutbufferbytes(')
+        ->and($source)->toMatch('/finally \{\s*msio_resethandlers\(\);/');
 });
 
 it('LayerManager and MapIntrospector source files declare a final class', function (string $class) {

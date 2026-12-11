@@ -166,15 +166,15 @@ class mapObj
     public function setSymbolSet(string $szFileName): int {}
 }
 
-function msIO_installStdoutToBuffer(): void {}
+function msio_installstdouttobuffer(): void {}
 
-function msIO_resetHandlers(): void {}
+function msio_resethandlers(): void {}
 
-function msIO_stripStdoutBufferContentType(): ?string {}
+function msio_stripstdoutbuffercontenttype(): ?string {}
 
-function msIO_getStdoutBufferBytes(): string {}
+function msio_getstdoutbufferbytes(): string {}
 
-function msGetVersion(): ?string {}
+function msgetversion(): ?string {}
 
 const MS_SUCCESS = 0;
 
