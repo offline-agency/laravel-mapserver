@@ -12,7 +12,7 @@
 # ---------------------------------------------------------------------------
 # Stage 1: Builder — compile MapServer with SWIG PHP bindings
 # ---------------------------------------------------------------------------
-FROM php:8.5-fpm AS builder
+FROM php:8.6-fpm AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV MAPSERVER_VERSION=rel-8-4-0
@@ -74,7 +74,7 @@ RUN cd /tmp/mapserver \
 # ---------------------------------------------------------------------------
 # Stage 2: Runtime — slim PHP-FPM image with MapScript
 # ---------------------------------------------------------------------------
-FROM php:8.5-fpm
+FROM php:8.6-fpm
 
 LABEL maintainer="Giacomo Fabbian <giacomo@offlineagency.it>"
 LABEL description="PHP 8.5 FPM with MapServer SWIG MapScript (production)"
